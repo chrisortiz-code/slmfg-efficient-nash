@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fischer-Burmeister Function in ℝ³</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #faf5f2;
+    color: #3a2222;
+    font-family: 'JetBrains Mono', monospace;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 16px 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 1px solid rgba(120,40,40,0.1);
+    background: rgba(250,245,242,0.95);
+    z-index: 10;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #4a1a1a;
+  }
+
+  header .eq {
+    font-size: 0.78rem;
+    color: #8a6058;
+    font-weight: 300;
+  }
+
+  header .eq span {
+    color: #b83030;
+  }
+
+  .controls {
+    padding: 10px 24px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    font-size: 0.72rem;
+    color: #7a5550;
+    border-bottom: 1px solid rgba(120,40,40,0.08);
+    background: rgba(250,245,242,0.9);
+    z-index: 10;
+  }
+
+  .controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .controls input[type="range"] {
+    width: 80px;
+    accent-color: #b83030;
+  }
+
+  .controls input[type="checkbox"] {
+    accent-color: #b83030;
+  }
+
+  #canvas-container {
+    flex: 1;
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  canvas:active { cursor: grabbing; }
+
+  .legend {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    background: rgba(255,252,250,0.88);
+    border: 1px solid rgba(120,40,40,0.1);
+    padding: 12px 16px;
+    font-size: 0.68rem;
+    color: #7a5550;
+    border-radius: 4px;
+    line-height: 1.8;
+    backdrop-filter: blur(8px);
+  }
+
+  .legend .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .info {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    font-size: 0.62rem;
+    color: #b8a8a0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fischer–Burmeister</h1>
+  <div class="eq">
+    <span>φ</span>(a, b) = a + b − √(a² + b²) &nbsp;|&nbsp; a ≥ 0, b ≥ 0
+  </div>
+</header>
+
+<div class="controls">
+  <label>Resolution
+    <input type="range" id="res" min="20" max="80" value="50">
+  </label>
+  <label>Domain max
+    <input type="range" id="domain" min="2" max="10" value="5">
+  </label>
+  <label>
+    <input type="checkbox" id="showZero" checked>
+    Zero-level contour
+  </label>
+  <label>
+    <input type="checkbox" id="showWire" checked>
+    Wireframe
+  </label>
+  <label>
+    <input type="checkbox" id="showAxes" checked>
+    Axes
+  </label>
+</div>
+
+<div id="canvas-container">
+  <canvas id="c"></canvas>
+  <div class="legend">
+    <div><span class="dot" style="background:#2060c0"></span>φ = 0 (complementarity curve)</div>
+    <div><span class="dot" style="background:#d4856a"></span>φ &gt; 0 (both a,b &gt; 0)</div>
+    <div><span class="dot" style="background:#6a3a5a"></span>φ &lt; 0 (impossible in feasible region)</div>
+  </div>
+  <div class="info">Drag to rotate · Scroll to zoom</div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  const container = document.getElementById('canvas-container');
+  W = container.clientWidth;
+  H = container.clientHeight;
+  canvas.width = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+resize();
+window.addEventListener('resize', () => { resize(); render(); });
+
+// Camera
+let rotX = -0.65, rotZ = 0.7, zoom = 1.0;
+let dragging = false, lastMX, lastMY;
+
+canvas.addEventListener('mousedown', e => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  rotZ += (e.clientX - lastMX) * 0.006;
+  rotX += (e.clientY - lastMY) * 0.006;
+  rotX = Math.max(-Math.PI/2, Math.min(-0.05, rotX));
+  lastMX = e.clientX; lastMY = e.clientY;
+  render();
+});
+canvas.addEventListener('mouseup', () => dragging = false);
+canvas.addEventListener('mouseleave', () => dragging = false);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom *= e.deltaY > 0 ? 0.93 : 1.07;
+  zoom = Math.max(0.3, Math.min(3, zoom));
+  render();
+}, { passive: false });
+
+// Touch support
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    dragging = true;
+    lastMX = e.touches[0].clientX;
+    lastMY = e.touches[0].clientY;
+  }
+});
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (dragging && e.touches.length === 1) {
+    rotZ += (e.touches[0].clientX - lastMX) * 0.006;
+    rotX += (e.touches[0].clientY - lastMY) * 0.006;
+    rotX = Math.max(-Math.PI/2, Math.min(-0.05, rotX));
+    lastMX = e.touches[0].clientX;
+    lastMY = e.touches[0].clientY;
+    render();
+  }
+}, { passive: false });
+canvas.addEventListener('touchend', () => dragging = false);
+
+// Fischer-Burmeister
+function fb(a, b) {
+  return a + b - Math.sqrt(a * a + b * b);
+}
+
+// 3D projection
+function project(x, y, z) {
+  const scale = Math.min(W, H) * 0.11 * zoom;
+  // Rotate around Z
+  let x1 = x * Math.cos(rotZ) - y * Math.sin(rotZ);
+  let y1 = x * Math.sin(rotZ) + y * Math.cos(rotZ);
+  let z1 = z;
+  // Rotate around X
+  let y2 = y1 * Math.cos(rotX) - z1 * Math.sin(rotX);
+  let z2 = y1 * Math.sin(rotX) + z1 * Math.cos(rotX);
+  return {
+    sx: W / 2 + x1 * scale,
+    sy: H / 2 - y2 * scale,
+    depth: z2
+  };
+}
+
+function colorForValue(v, depth) {
+  const t = Math.max(0, Math.min(1, (depth + 8) / 16));
+  const bright = 0.55 + 0.45 * t;
+  if (Math.abs(v) < 0.08) {
+    return `rgba(184,48,48,${0.85 * bright})`;
+  } else if (v > 0) {
+    // positive: warm salmon/coral tones
+    const s = Math.min(1, v / 2);
+    return `rgba(${Math.round(212 + 30 * s)},${Math.round(133 - 40 * s)},${Math.round(106 - 30 * s)},${0.7 * bright})`;
+  } else {
+    // negative: deep plum/berry
+    const s = Math.min(1, Math.abs(v) / 2);
+    return `rgba(${Math.round(106 + 20 * (1 - s))},${Math.round(58 - 10 * s)},${Math.round(90 + 10 * (1 - s))},${0.6 * bright})`;
+  }
+}
+
+function render() {
+  const N = parseInt(document.getElementById('res').value);
+  const D = parseInt(document.getElementById('domain').value);
+  const showZero = document.getElementById('showZero').checked;
+  const showWire = document.getElementById('showWire').checked;
+  const showAxes = document.getElementById('showAxes').checked;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background gradient
+  const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.7);
+  bg.addColorStop(0, '#ffffff');
+  bg.addColorStop(1, '#f8f2ef');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Build mesh
+  const verts = [];
+  const step = D / N;
+  for (let i = 0; i <= N; i++) {
+    verts[i] = [];
+    for (let j = 0; j <= N; j++) {
+      const a = i * step;
+      const b = j * step;
+      const v = fb(a, b);
+      const p = project(a - D/2, b - D/2, v);
+      verts[i][j] = { a, b, v, ...p };
+    }
+  }
+
+  // Collect quads for depth sorting
+  const quads = [];
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const v0 = verts[i][j], v1 = verts[i+1][j], v2 = verts[i+1][j+1], v3 = verts[i][j+1];
+      const avgDepth = (v0.depth + v1.depth + v2.depth + v3.depth) / 4;
+      const avgVal = (v0.v + v1.v + v2.v + v3.v) / 4;
+      quads.push({ v0, v1, v2, v3, depth: avgDepth, val: avgVal });
+    }
+  }
+  quads.sort((a, b) => a.depth - b.depth);
+
+  // Draw quads
+  for (const q of quads) {
+    ctx.beginPath();
+    ctx.moveTo(q.v0.sx, q.v0.sy);
+    ctx.lineTo(q.v1.sx, q.v1.sy);
+    ctx.lineTo(q.v2.sx, q.v2.sy);
+    ctx.lineTo(q.v3.sx, q.v3.sy);
+    ctx.closePath();
+    ctx.fillStyle = colorForValue(q.val, q.depth);
+    ctx.fill();
+    if (showWire) {
+      ctx.strokeStyle = 'rgba(80,30,30,0.07)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+  }
+
+  // Zero-level contour (φ=0 curve along axes)
+  if (showZero) {
+    ctx.strokeStyle = '#2060c0';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#2060c0';
+    ctx.shadowBlur = 8;
+
+    // φ=0 when a=0 or b=0 (on the axes in the first quadrant)
+    // Along a-axis (b=0): φ(a,0) = |a| - a = 0 for a≥0
+    // Along b-axis (a=0): φ(0,b) = |b| - b = 0 for b≥0
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const p = verts[i][0];
+      if (i === 0) ctx.moveTo(p.sx, p.sy);
+      else ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const p = verts[0][j];
+      if (j === 0) ctx.moveTo(p.sx, p.sy);
+      else ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+  }
+
+  // Axes
+  if (showAxes) {
+    const axLen = D * 0.7;
+    const origin = project(-D/2, -D/2, 0);
+    const axes = [
+      { end: project(-D/2 + axLen, -D/2, 0), label: 'a', color: '#b83030' },
+      { end: project(-D/2, -D/2 + axLen, 0), label: 'b', color: '#8a4040' },
+      { end: project(-D/2, -D/2, axLen * 0.8), label: 'φ', color: '#d4856a' },
+    ];
+    for (const ax of axes) {
+      ctx.beginPath();
+      ctx.moveTo(origin.sx, origin.sy);
+      ctx.lineTo(ax.end.sx, ax.end.sy);
+      ctx.strokeStyle = ax.color;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ax.color;
+      ctx.font = '600 13px "JetBrains Mono"';
+      ctx.fillText(ax.label, ax.end.sx + 6, ax.end.sy - 4);
+    }
+
+    // Zero plane grid lines (faint)
+    ctx.strokeStyle = 'rgba(80,30,30,0.08)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 5; i++) {
+      const t = (i / 5) * D;
+      const p1 = project(t - D/2, -D/2, 0);
+      const p2 = project(t - D/2, D/2, 0);
+      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+      const p3 = project(-D/2, t - D/2, 0);
+      const p4 = project(D/2, t - D/2, 0);
+      ctx.beginPath(); ctx.moveTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.stroke();
+    }
+  }
+}
+
+// Controls
+document.querySelectorAll('.controls input').forEach(el => el.addEventListener('input', render));
+
+render();
+</script>
+</body>
+</html>

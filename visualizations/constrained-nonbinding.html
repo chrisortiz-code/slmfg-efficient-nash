@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Non-Binding Constraint — ∇f = 0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #faf5f2;
+    color: #3a2222;
+    font-family: 'JetBrains Mono', monospace;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 16px 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 1px solid rgba(120,40,40,0.1);
+    background: rgba(250,245,242,0.95);
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #4a1a1a;
+  }
+  header .eq {
+    font-size: 0.75rem;
+    color: #8a6058;
+    font-weight: 300;
+  }
+  header .eq span { color: #b83030; }
+  .subtitle {
+    width: 100%;
+    font-size: 0.68rem;
+    color: #a08070;
+    margin-top: 2px;
+  }
+  #canvas-container { flex: 1; position: relative; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .legend {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    background: rgba(255,252,250,0.88);
+    border: 1px solid rgba(120,40,40,0.1);
+    padding: 12px 16px;
+    font-size: 0.68rem;
+    color: #7a5550;
+    border-radius: 4px;
+    line-height: 1.9;
+    backdrop-filter: blur(8px);
+  }
+  .legend .dot {
+    display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; margin-right: 6px; vertical-align: middle;
+  }
+  .info {
+    position: absolute; bottom: 16px; left: 16px;
+    font-size: 0.62rem; color: #b8a8a0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Non-Binding Constraint</h1>
+  <div class="eq">
+    min <span>f</span>(x, y) = (x − 0.3)² + (y − 0.2)² + 1 &nbsp;s.t.&nbsp; x² + y² ≤ R²
+  </div>
+  <div class="subtitle">Global minimiser lies inside the feasible region — constraint inactive — optimality via ∇f = 0</div>
+</header>
+
+<div id="canvas-container">
+  <canvas id="c"></canvas>
+  <div class="legend">
+    <div><span class="dot" style="background:#2060c0"></span>Constraint boundary x² + y² = R²</div>
+    <div><span class="dot" style="background:#b83030"></span>Surface f(x, y)</div>
+    <div><span class="dot" style="background:#1a8a3a"></span>Global min x* — ∇f = 0 (interior)</div>
+  </div>
+  <div class="info">Drag to rotate · Scroll to zoom</div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  const c = document.getElementById('canvas-container');
+  W = c.clientWidth; H = c.clientHeight;
+  canvas.width = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+resize();
+window.addEventListener('resize', () => { resize(); render(); });
+
+let rotX = -0.62, rotZ = 0.75, zoom = 1.0;
+let dragging = false, lastMX, lastMY;
+canvas.addEventListener('mousedown', e => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  rotZ += (e.clientX - lastMX) * 0.006;
+  rotX += (e.clientY - lastMY) * 0.006;
+  rotX = Math.max(-Math.PI/2, Math.min(-0.05, rotX));
+  lastMX = e.clientX; lastMY = e.clientY; render();
+});
+canvas.addEventListener('mouseup', () => dragging = false);
+canvas.addEventListener('mouseleave', () => dragging = false);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom *= e.deltaY > 0 ? 0.93 : 1.07;
+  zoom = Math.max(0.3, Math.min(3, zoom));
+  render();
+}, { passive: false });
+canvas.addEventListener('touchstart', e => { if (e.touches.length === 1) { dragging = true; lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY; }});
+canvas.addEventListener('touchmove', e => { e.preventDefault(); if (dragging && e.touches.length === 1) { rotZ += (e.touches[0].clientX - lastMX) * 0.006; rotX += (e.touches[0].clientY - lastMY) * 0.006; rotX = Math.max(-Math.PI/2, Math.min(-0.05, rotX)); lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY; render(); }}, { passive: false });
+canvas.addEventListener('touchend', () => dragging = false);
+
+const MX = 0.3, MY = 0.2;
+const R = 2.0;
+const DOMAIN = 3.5;
+
+function f(x, y) {
+  return (x - MX) * (x - MX) + (y - MY) * (y - MY) + 1;
+}
+
+function project(x, y, z) {
+  const scale = Math.min(W, H) * 0.09 * zoom;
+  let x1 = x * Math.cos(rotZ) - y * Math.sin(rotZ);
+  let y1 = x * Math.sin(rotZ) + y * Math.cos(rotZ);
+  let y2 = y1 * Math.cos(rotX) - z * Math.sin(rotX);
+  let z2 = y1 * Math.sin(rotX) + z * Math.cos(rotX);
+  return { sx: W/2 + x1 * scale, sy: H/2 - y2 * scale, depth: z2 };
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H)*0.7);
+  bg.addColorStop(0, '#ffffff');
+  bg.addColorStop(1, '#f8f2ef');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const N = 70;
+  const step = DOMAIN * 2 / N;
+  const verts = [];
+  for (let i = 0; i <= N; i++) {
+    verts[i] = [];
+    for (let j = 0; j <= N; j++) {
+      const x = -DOMAIN + i * step;
+      const y = -DOMAIN + j * step;
+      const r = Math.sqrt(x*x + y*y);
+      const z = f(x, y);
+      const p = project(x, y, z);
+      verts[i][j] = { x, y, z, r, ...p };
+    }
+  }
+
+  const quads = [];
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const v0 = verts[i][j], v1 = verts[i+1][j], v2 = verts[i+1][j+1], v3 = verts[i][j+1];
+      const avgDepth = (v0.depth + v1.depth + v2.depth + v3.depth) / 4;
+      const avgR = (v0.r + v1.r + v2.r + v3.r) / 4;
+      const avgZ = (v0.z + v1.z + v2.z + v3.z) / 4;
+      quads.push({ v0, v1, v2, v3, depth: avgDepth, avgR, avgZ });
+    }
+  }
+  quads.sort((a, b) => a.depth - b.depth);
+
+  for (const q of quads) {
+    ctx.beginPath();
+    ctx.moveTo(q.v0.sx, q.v0.sy);
+    ctx.lineTo(q.v1.sx, q.v1.sy);
+    ctx.lineTo(q.v2.sx, q.v2.sy);
+    ctx.lineTo(q.v3.sx, q.v3.sy);
+    ctx.closePath();
+
+    const t = Math.max(0, Math.min(1, (q.depth + 8) / 16));
+    const bright = 0.55 + 0.45 * t;
+    const s = Math.min(1, (q.avgZ - 1) / 10);
+
+    ctx.fillStyle = `rgba(195,80,65,${0.72 * bright})`;
+    ctx.fill();
+
+    ctx.strokeStyle = q.avgR <= R
+      ? `rgba(100,30,30,${0.07 * bright})`
+      : `rgba(160,120,110,${0.03 * bright})`;
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  }
+
+  // Ground grid
+  ctx.lineWidth = 1;
+  for (let i = -3; i <= 3; i++) {
+    ctx.strokeStyle = i === 0 ? 'rgba(60,20,20,0.25)' : 'rgba(80,30,30,0.12)';
+    ctx.lineWidth = i === 0 ? 1.2 : 0.8;
+    let p1 = project(i, -DOMAIN, 0), p2 = project(i, DOMAIN, 0);
+    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+    p1 = project(-DOMAIN, i, 0); p2 = project(DOMAIN, i, 0);
+    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+  }
+
+  // Constraint circle on ground
+  ctx.strokeStyle = '#2060c0';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#2060c0';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  for (let k = 0; k <= 200; k++) {
+    const theta = (k / 200) * Math.PI * 2;
+    const p = project(R * Math.cos(theta), R * Math.sin(theta), 0);
+    if (k === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Constraint circle on surface
+  ctx.strokeStyle = '#2060c0';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (let k = 0; k <= 200; k++) {
+    const theta = (k / 200) * Math.PI * 2;
+    const px = R * Math.cos(theta), py = R * Math.sin(theta);
+    const p = project(px, py, f(px, py));
+    if (k === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Axes
+  const axLen = DOMAIN * 0.55;
+  const origin = project(-DOMAIN, -DOMAIN, 0);
+  const axes = [
+    { end: project(-DOMAIN + axLen, -DOMAIN, 0), label: 'x₁', color: '#b83030' },
+    { end: project(-DOMAIN, -DOMAIN + axLen, 0), label: 'x₂', color: '#8a4040' },
+    { end: project(-DOMAIN, -DOMAIN, axLen * 1.5), label: 'f', color: '#d4856a' },
+  ];
+  for (const ax of axes) {
+    ctx.beginPath();
+    ctx.moveTo(origin.sx, origin.sy);
+    ctx.lineTo(ax.end.sx, ax.end.sy);
+    ctx.strokeStyle = ax.color;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.85;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = ax.color;
+    ctx.font = '600 14px "JetBrains Mono"';
+    ctx.fillText(ax.label, ax.end.sx + 8, ax.end.sy - 5);
+  }
+
+  // Tick labels
+  ctx.fillStyle = 'rgba(80,30,30,0.4)';
+  ctx.font = '300 9px "JetBrains Mono"';
+  for (let v = -3; v <= 3; v++) {
+    if (v === 0) continue;
+    const px = project(v, -DOMAIN, 0);
+    ctx.fillText(v, px.sx - 4, px.sy + 14);
+    const py = project(-DOMAIN, v, 0);
+    ctx.fillText(v, py.sx - 14, py.sy + 4);
+  }
+
+  // Global minimum
+  const minP = project(MX, MY, f(MX, MY));
+  ctx.beginPath();
+  ctx.arc(minP.sx, minP.sy, 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#1a8a3a';
+  ctx.shadowColor = '#1a8a3a';
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  const minG = project(MX, MY, 0);
+  ctx.beginPath();
+  ctx.moveTo(minP.sx, minP.sy);
+  ctx.lineTo(minG.sx, minG.sy);
+  ctx.strokeStyle = 'rgba(26,138,58,0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(minG.sx, minG.sy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(26,138,58,0.5)';
+  ctx.fill();
+
+  ctx.fillStyle = '#1a8a3a';
+  ctx.font = '600 12px "JetBrains Mono"';
+  ctx.fillText('x*  (∇f = 0)', minP.sx + 14, minP.sy - 6);
+}
+
+render();
+</script>
+</body>
+</html>

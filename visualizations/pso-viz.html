@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Particle Swarm Optimisation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #faf5f2;
+    color: #3a2222;
+    font-family: 'JetBrains Mono', monospace;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 1px solid rgba(120,40,40,0.1);
+    background: rgba(250,245,242,0.95);
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #4a1a1a;
+  }
+  header .eq {
+    font-size: 0.74rem;
+    color: #8a6058;
+    font-weight: 300;
+  }
+  header .eq span { color: #b83030; }
+  .subtitle {
+    width: 100%;
+    font-size: 0.67rem;
+    color: #a08070;
+    margin-top: 2px;
+  }
+  .controls {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    margin-top: 5px;
+    align-items: center;
+  }
+  button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.67rem;
+    font-weight: 600;
+    padding: 4px 13px;
+    border: 1px solid rgba(120,40,40,0.28);
+    background: rgba(184,48,48,0.07);
+    color: #4a1a1a;
+    cursor: pointer;
+    border-radius: 2px;
+    letter-spacing: 0.06em;
+  }
+  button:hover { background: rgba(184,48,48,0.15); }
+  .iter-label { font-size: 0.67rem; color: #8a6058; font-weight: 300; }
+  #canvas-container { flex: 1; position: relative; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .legend {
+    position: absolute;
+    bottom: 16px; right: 16px;
+    background: rgba(255,252,250,0.88);
+    border: 1px solid rgba(120,40,40,0.1);
+    padding: 12px 16px;
+    font-size: 0.67rem;
+    color: #7a5550;
+    border-radius: 4px;
+    line-height: 2.1;
+    backdrop-filter: blur(8px);
+  }
+  .legend .dot {
+    display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; margin-right: 6px; vertical-align: middle;
+  }
+  .legend .bar {
+    display: inline-block; width: 22px; height: 2.5px;
+    margin-right: 6px; vertical-align: middle; border-radius: 1px;
+  }
+  .hmap {
+    display: inline-block;
+    width: 60px; height: 7px;
+    margin-right: 6px; vertical-align: middle; border-radius: 2px;
+    background: linear-gradient(to right, #3860c8, #38a870, #e0c030, #c03828);
+  }
+  .info { position: absolute; bottom: 16px; left: 16px; font-size: 0.62rem; color: #b8a8a0; }
+
+  .params-panel {
+    position: absolute;
+    top: 12px; right: 16px;
+    background: rgba(255,252,250,0.92);
+    border: 1px solid rgba(120,40,40,0.12);
+    padding: 12px 16px;
+    font-size: 0.64rem;
+    color: #7a5550;
+    border-radius: 4px;
+    line-height: 2.2;
+    backdrop-filter: blur(8px);
+    min-width: 170px;
+  }
+  .params-panel .param-row {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .params-panel .param-label { font-weight: 400; }
+  .params-panel .param-val { font-weight: 600; color: #4a1a1a; }
+  .params-panel input[type="range"] {
+    width: 70px; height: 3px; margin-left: 6px;
+    accent-color: #b83030;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Particle Swarm Optimisation</h1>
+  <div class="eq">
+    min <span>f</span>(x₁,x₂) — multimodal &nbsp;|&nbsp;
+    v ← <span>w</span>·v + <span>c₁</span>r₁(p̂ − x) + <span>c₂</span>r₂(g − x)
+  </div>
+  <div class="subtitle">
+    Arrows show actual velocity components from last update · gray = inertia w·v · blue = cognitive c₁r₁(p̂ᵢ−x) · amber = social c₂r₂(g−x) · white = resultant
+  </div>
+  <div class="controls">
+    <button id="btn-play">PLAY</button>
+    <button id="btn-step">STEP</button>
+    <button id="btn-reset">RESET</button>
+    <span class="iter-label" id="iter-lbl">iter 0</span>
+  </div>
+</header>
+
+<div id="canvas-container">
+  <canvas id="c"></canvas>
+
+  <div class="params-panel" id="params-panel">
+    <div class="param-row">
+      <span class="param-label">w (inertia)</span>
+      <span class="param-val" id="w-val">0.55</span>
+      <input type="range" id="w-slider" min="0" max="1" step="0.01" value="0.55">
+    </div>
+    <div class="param-row">
+      <span class="param-label">c₁ (cognitive)</span>
+      <span class="param-val" id="c1-val">1.60</span>
+      <input type="range" id="c1-slider" min="0" max="3" step="0.05" value="1.6">
+    </div>
+    <div class="param-row">
+      <span class="param-label">c₂ (social)</span>
+      <span class="param-val" id="c2-val">2.00</span>
+      <input type="range" id="c2-slider" min="0" max="3" step="0.05" value="2.0">
+    </div>
+    <div class="param-row">
+      <span class="param-label">particles</span>
+      <span class="param-val" id="np-val">8</span>
+      <input type="range" id="np-slider" min="3" max="20" step="1" value="8">
+    </div>
+  </div>
+
+  <div class="legend">
+    <div><span class="hmap"></span>low → high  f(x)</div>
+    <div><span class="dot" style="background:#c84040"></span>Particle xᵢ</div>
+    <div><span class="dot" style="background:#1a8a3a"></span>Global best  g</div>
+    <div><span class="bar" style="background:rgba(180,170,160,0.8)"></span>w·v &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inertia</div>
+    <div><span class="bar" style="background:#2060c0"></span>c₁r₁(p̂−x) &nbsp;cognitive</div>
+    <div><span class="bar" style="background:#c87820"></span>c₂r₂(g−x) &nbsp;social</div>
+    <div><span class="bar" style="background:rgba(255,255,255,0.9);border:1px solid rgba(0,0,0,0.25)"></span>resultant &nbsp;&nbsp;velocity</div>
+  </div>
+  <div class="info">Drag to rotate · Scroll to zoom</div>
+</div>
+
+<script>
+// ── Canvas / resize ──────────────────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H;
+function resize() {
+  const cnt = document.getElementById('canvas-container');
+  W = cnt.clientWidth; H = cnt.clientHeight;
+  canvas.width  = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+resize();
+window.addEventListener('resize', () => { resize(); render(); });
+
+// ── Camera ───────────────────────────────────────────────────────────────────
+let rotX = -0.60, rotZ = 0.72, zoom = 1.0;
+let dragging = false, lastMX, lastMY;
+canvas.addEventListener('mousedown', e => { dragging=true; lastMX=e.clientX; lastMY=e.clientY; });
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  rotZ += (e.clientX - lastMX) * 0.006;
+  rotX += (e.clientY - lastMY) * 0.006;
+  rotX = Math.max(-Math.PI/2, Math.min(-0.05, rotX));
+  lastMX=e.clientX; lastMY=e.clientY; render();
+});
+canvas.addEventListener('mouseup',    () => dragging = false);
+canvas.addEventListener('mouseleave', () => dragging = false);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom *= e.deltaY > 0 ? 0.93 : 1.07;
+  zoom = Math.max(0.3, Math.min(3.0, zoom));
+  render();
+}, { passive: false });
+
+// Touch support
+let lastTouchDist = null;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    dragging = true; lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 1 && dragging) {
+    rotZ += (e.touches[0].clientX - lastMX) * 0.006;
+    rotX += (e.touches[0].clientY - lastMY) * 0.006;
+    rotX = Math.max(-Math.PI/2, Math.min(-0.05, rotX));
+    lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY; render();
+  } else if (e.touches.length === 2 && lastTouchDist) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    zoom *= d / lastTouchDist;
+    zoom = Math.max(0.3, Math.min(3.0, zoom));
+    lastTouchDist = d; render();
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchend', () => { dragging = false; lastTouchDist = null; });
+
+// ── Projection ───────────────────────────────────────────────────────────────
+function project(x, y, z) {
+  const sc = Math.min(W, H) * 0.085 * zoom;
+  const x1 =  x * Math.cos(rotZ) - y * Math.sin(rotZ);
+  const y1 =  x * Math.sin(rotZ) + y * Math.cos(rotZ);
+  const y2 =  y1 * Math.cos(rotX) - z * Math.sin(rotX);
+  const z2 =  y1 * Math.sin(rotX) + z * Math.cos(rotX);
+  return { sx: W/2 + x1*sc, sy: H/2 - y2*sc, depth: z2 };
+}
+
+// ── Landscape ────────────────────────────────────────────────────────────────
+const DOMAIN = 2.3;
+const WELLS = [
+  { cx:  0.85, cy:  0.55, a: 2.2, s: 0.30 },   // global min (deepest)
+  { cx: -0.90, cy: -0.65, a: 1.7, s: 0.28 },
+  { cx:  0.20, cy: -1.10, a: 1.3, s: 0.25 },
+  { cx: -0.55, cy:  0.90, a: 1.0, s: 0.32 },
+  { cx:  1.30, cy: -0.50, a: 1.1, s: 0.26 },
+];
+
+function f(x, y) {
+  let v = 0.12 * (x*x + y*y);
+  for (const w of WELLS)
+    v -= w.a * Math.exp(-((x-w.cx)**2 + (y-w.cy)**2) / w.s);
+  return v;
+}
+
+// Z range for normalisation
+let Z_FLOOR = 0, Z_CEIL = 0;
+{ const S=60, st=DOMAIN*2/S;
+  for (let i=0;i<=S;i++) for (let j=0;j<=S;j++) {
+    const z = f(-DOMAIN+i*st, -DOMAIN+j*st);
+    if (z < Z_FLOOR) Z_FLOOR = z;
+    if (z > Z_CEIL)  Z_CEIL  = z;
+  }
+}
+
+// ── Heatmap colour ───────────────────────────────────────────────────────────
+function heatColor(t, alpha) {
+  const stops = [
+    [56,  96, 200],   // blue
+    [56, 168, 112],   // teal
+    [224,192,  48],   // yellow
+    [192, 56,  40],   // red
+  ];
+  t = Math.max(0, Math.min(1, t));
+  const raw = t * (stops.length - 1);
+  const lo  = Math.floor(raw), hi = Math.min(lo + 1, stops.length - 1);
+  const k   = raw - lo;
+  const r   = Math.round(stops[lo][0] + k*(stops[hi][0]-stops[lo][0]));
+  const g   = Math.round(stops[lo][1] + k*(stops[hi][1]-stops[lo][1]));
+  const b   = Math.round(stops[lo][2] + k*(stops[hi][2]-stops[lo][2]));
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ── PSO parameters (mutable via sliders) ─────────────────────────────────────
+let W_IN = 0.55, C1 = 1.6, C2 = 2.0, N_P = 8;
+const VMAX = 0.35;
+
+// ── Slider wiring ────────────────────────────────────────────────────────────
+function wireSlider(id, valId, setter) {
+  const sl = document.getElementById(id);
+  const vl = document.getElementById(valId);
+  sl.addEventListener('input', () => { setter(parseFloat(sl.value)); vl.textContent = parseFloat(sl.value).toFixed(2); });
+}
+wireSlider('w-slider',  'w-val',  v => W_IN = v);
+wireSlider('c1-slider', 'c1-val', v => C1 = v);
+wireSlider('c2-slider', 'c2-val', v => C2 = v);
+document.getElementById('np-slider').addEventListener('input', function() {
+  N_P = parseInt(this.value);
+  document.getElementById('np-val').textContent = N_P;
+  initPSO(); render();
+});
+
+// ── PSO state ────────────────────────────────────────────────────────────────
+let particles = [], gbest = { x:0, y:0, fv: Infinity }, iter = 0;
+
+function initPSO() {
+  iter  = 0;
+  gbest = { x:0, y:0, fv: Infinity };
+  particles = [];
+  for (let i = 0; i < N_P; i++) {
+    // Random starting positions spread across the domain
+    const px = (Math.random() - 0.5) * DOMAIN * 1.8;
+    const py = (Math.random() - 0.5) * DOMAIN * 1.8;
+    const fv = f(px, py);
+    particles.push({
+      x: px, y: py,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      // Personal best starts at initial position (honest — no fake history)
+      pbx: px, pby: py, pfv: fv,
+      // Stored velocity components from last step (for arrow rendering)
+      comp_inertia_x: 0, comp_inertia_y: 0,
+      comp_cog_x: 0, comp_cog_y: 0,
+      comp_soc_x: 0, comp_soc_y: 0,
+    });
+  }
+  updateGbest();
+}
+
+function updateGbest() {
+  for (const p of particles)
+    if (p.pfv < gbest.fv) gbest = { x:p.pbx, y:p.pby, fv:p.pfv };
+}
+
+function stepPSO() {
+  for (const p of particles) {
+    const r1x = Math.random(), r1y = Math.random();
+    const r2x = Math.random(), r2y = Math.random();
+
+    // Compute each velocity component separately and STORE them
+    const inertia_x = W_IN * p.vx;
+    const inertia_y = W_IN * p.vy;
+    const cog_x = C1 * r1x * (p.pbx - p.x);
+    const cog_y = C1 * r1y * (p.pby - p.y);
+    const soc_x = C2 * r2x * (gbest.x - p.x);
+    const soc_y = C2 * r2y * (gbest.y - p.y);
+
+    // Store components for rendering
+    p.comp_inertia_x = inertia_x;
+    p.comp_inertia_y = inertia_y;
+    p.comp_cog_x = cog_x;
+    p.comp_cog_y = cog_y;
+    p.comp_soc_x = soc_x;
+    p.comp_soc_y = soc_y;
+
+    // Sum to get new velocity
+    let nvx = inertia_x + cog_x + soc_x;
+    let nvy = inertia_y + cog_y + soc_y;
+
+    // Clamp
+    nvx = Math.max(-VMAX, Math.min(VMAX, nvx));
+    nvy = Math.max(-VMAX, Math.min(VMAX, nvy));
+    p.vx = nvx;
+    p.vy = nvy;
+
+    // Move
+    p.x = Math.max(-DOMAIN, Math.min(DOMAIN, p.x + p.vx));
+    p.y = Math.max(-DOMAIN, Math.min(DOMAIN, p.y + p.vy));
+
+    // Update personal best
+    const fv = f(p.x, p.y);
+    if (fv < p.pfv) { p.pbx = p.x; p.pby = p.y; p.pfv = fv; }
+  }
+  updateGbest();
+  iter++;
+}
+
+// ── Arrow helper ──────────────────────────────────────────────────────────────
+function arrow(x0, y0, z0, x1, y1, z1, color, lw, dashed) {
+  const p0 = project(x0, y0, z0), p1 = project(x1, y1, z1);
+  const dx = p1.sx - p0.sx, dy = p1.sy - p0.sy;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  ctx.save();
+  if (dashed) ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy);
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
+  ctx.setLineDash([]);
+  // Arrowhead
+  const ux = dx/len, uy = dy/len, hs = Math.min(7, len * 0.4);
+  ctx.beginPath();
+  ctx.moveTo(p1.sx, p1.sy);
+  ctx.lineTo(p1.sx - hs*ux + hs*0.38*uy, p1.sy - hs*uy - hs*0.38*ux);
+  ctx.lineTo(p1.sx - hs*ux - hs*0.38*uy, p1.sy - hs*uy + hs*0.38*ux);
+  ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.7);
+  bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#f8f2ef');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // ── Surface mesh ─────────────────────────────────────────────────────────────
+  const NM = 60, step = DOMAIN * 2 / NM;
+  const verts = [];
+  for (let i = 0; i <= NM; i++) {
+    verts[i] = [];
+    for (let j = 0; j <= NM; j++) {
+      const x = -DOMAIN + i * step, y = -DOMAIN + j * step, z = f(x, y);
+      verts[i][j] = { x, y, z, ...project(x, y, z) };
+    }
+  }
+  const quads = [];
+  for (let i = 0; i < NM; i++) for (let j = 0; j < NM; j++) {
+    const v0 = verts[i][j], v1 = verts[i+1][j], v2 = verts[i+1][j+1], v3 = verts[i][j+1];
+    const d = (v0.depth + v1.depth + v2.depth + v3.depth) / 4;
+    const z = (v0.z + v1.z + v2.z + v3.z) / 4;
+    quads.push({ v0, v1, v2, v3, depth: d, z });
+  }
+  quads.sort((a, b) => a.depth - b.depth);
+
+  for (const q of quads) {
+    ctx.beginPath();
+    ctx.moveTo(q.v0.sx, q.v0.sy); ctx.lineTo(q.v1.sx, q.v1.sy);
+    ctx.lineTo(q.v2.sx, q.v2.sy); ctx.lineTo(q.v3.sx, q.v3.sy);
+    ctx.closePath();
+    const t  = Math.max(0, Math.min(1, (q.depth + 8) / 16));
+    const br = 0.58 + 0.42 * t;
+    const ht = Math.max(0, Math.min(1, (q.z - Z_FLOOR) / (Z_CEIL - Z_FLOOR)));
+    ctx.fillStyle   = heatColor(ht, 0.82 * br);
+    ctx.strokeStyle = `rgba(0,0,0,${0.04 * br})`;
+    ctx.lineWidth   = 0.35;
+    ctx.fill(); ctx.stroke();
+  }
+
+  // ── Ground grid ──────────────────────────────────────────────────────────────
+  for (let i = -2; i <= 2; i++) {
+    ctx.lineWidth   = i === 0 ? 1.2 : 0.7;
+    ctx.strokeStyle = i === 0 ? 'rgba(60,20,20,0.18)' : 'rgba(80,30,30,0.09)';
+    let a = project(i, -DOMAIN, 0), b = project(i, DOMAIN, 0);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    a = project(-DOMAIN, i, 0); b = project(DOMAIN, i, 0);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+
+  // ── Axes ──────────────────────────────────────────────────────────────────────
+  const axLen = DOMAIN * 0.52, orig = project(-DOMAIN, -DOMAIN, 0);
+  for (const [ex, ey, ez, lbl, col] of [
+    [-DOMAIN + axLen, -DOMAIN, 0, 'x₁', '#b83030'],
+    [-DOMAIN, -DOMAIN + axLen, 0, 'x₂', '#8a4040'],
+    [-DOMAIN, -DOMAIN, axLen * 1.5, 'f', '#d4856a'],
+  ]) {
+    const ep = project(ex, ey, ez);
+    ctx.beginPath(); ctx.moveTo(orig.sx, orig.sy); ctx.lineTo(ep.sx, ep.sy);
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = 0.85; ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = col; ctx.font = '600 13px "JetBrains Mono"';
+    ctx.fillText(lbl, ep.sx + 8, ep.sy - 4);
+  }
+
+  // ── Particles + velocity component vectors ─────────────────────────────────
+  // Scale + cap: proportional up to a max domain-space length
+  const ASCALE = 1.8;
+  const AMAX   = 0.35;  // max arrow length in domain units
+  function capVec(vx, vy) {
+    const sx = vx * ASCALE, sy = vy * ASCALE;
+    const len = Math.hypot(sx, sy);
+    if (len <= AMAX) return [sx, sy];
+    return [sx / len * AMAX, sy / len * AMAX];
+  }
+
+  for (const p of particles) {
+    const pz = f(p.x, p.y);
+    const lift = 0.06;
+    const baseZ = pz + lift;
+
+    // ── Inertia arrow (gray, dashed) ──
+    if (iter > 0) {
+      const [ix, iy] = capVec(p.comp_inertia_x, p.comp_inertia_y);
+      if (Math.hypot(ix, iy) > 0.01) {
+        arrow(p.x, p.y, baseZ,
+              p.x + ix, p.y + iy, f(p.x + ix, p.y + iy) + lift,
+              'rgba(140,130,120,0.7)', 1.8, true);
+      }
+    }
+
+    // ── Cognitive arrow (blue) — actual c₁·r₁·(pbest - x) component ──
+    if (iter > 0) {
+      const [cx, cy] = capVec(p.comp_cog_x, p.comp_cog_y);
+      if (Math.hypot(cx, cy) > 0.01) {
+        arrow(p.x, p.y, baseZ,
+              p.x + cx, p.y + cy, f(p.x + cx, p.y + cy) + lift,
+              '#2060c0', 2.2, false);
+      }
+    }
+
+    // ── Social arrow (amber) — actual c₂·r₂·(gbest - x) component ──
+    if (iter > 0) {
+      const [sx, sy] = capVec(p.comp_soc_x, p.comp_soc_y);
+      if (Math.hypot(sx, sy) > 0.01) {
+        arrow(p.x, p.y, baseZ,
+              p.x + sx, p.y + sy, f(p.x + sx, p.y + sy) + lift,
+              '#c87820', 2.2, false);
+      }
+    }
+
+    // ── Resultant velocity arrow (white with dark outline) ──
+    {
+      const [rx, ry] = capVec(p.vx, p.vy);
+      if (Math.hypot(rx, ry) > 0.01) {
+        arrow(p.x, p.y, baseZ,
+              p.x + rx, p.y + ry, f(p.x + rx, p.y + ry) + lift,
+              'rgba(60,30,30,0.35)', 4.0, false);
+        arrow(p.x, p.y, baseZ,
+              p.x + rx, p.y + ry, f(p.x + rx, p.y + ry) + lift,
+              'rgba(255,255,255,0.92)', 2.4, false);
+      }
+    }
+
+    // ── Drop line + particle dot ──
+    const pp = project(p.x, p.y, pz), pg = project(p.x, p.y, 0);
+    ctx.beginPath(); ctx.moveTo(pp.sx, pp.sy); ctx.lineTo(pg.sx, pg.sy);
+    ctx.strokeStyle = 'rgba(160,40,40,0.25)'; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.beginPath(); ctx.arc(pp.sx, pp.sy, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#c84040';
+    ctx.shadowColor = '#c84040'; ctx.shadowBlur = 12; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    // ── Small pbest marker (hollow blue circle) ──
+    const pbz = f(p.pbx, p.pby);
+    const pbp = project(p.pbx, p.pby, pbz);
+    ctx.beginPath(); ctx.arc(pbp.sx, pbp.sy, 3.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(32,96,192,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  // ── Global best ───────────────────────────────────────────────────────────────
+  const gz = f(gbest.x, gbest.y);
+  const gp = project(gbest.x, gbest.y, gz), gg = project(gbest.x, gbest.y, 0);
+  ctx.beginPath(); ctx.moveTo(gp.sx, gp.sy); ctx.lineTo(gg.sx, gg.sy);
+  ctx.strokeStyle = 'rgba(26,138,58,0.35)'; ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.beginPath(); ctx.arc(gp.sx, gp.sy, 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#1a8a3a';
+  ctx.shadowColor = '#1a8a3a'; ctx.shadowBlur = 15; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.fillStyle = '#1a8a3a'; ctx.font = '600 11px "JetBrains Mono"';
+  ctx.fillText('g', gp.sx + 12, gp.sy - 5);
+
+  document.getElementById('iter-lbl').textContent = `iter ${iter}`;
+}
+
+// ── Animation ─────────────────────────────────────────────────────────────────
+let playing = false, animId = null;
+function loop() {
+  if (!playing) return;
+  stepPSO(); render();
+  animId = setTimeout(loop, 150);
+}
+document.getElementById('btn-play').addEventListener('click', () => {
+  playing = !playing;
+  document.getElementById('btn-play').textContent = playing ? 'PAUSE' : 'PLAY';
+  if (playing) loop(); else clearTimeout(animId);
+});
+document.getElementById('btn-step').addEventListener('click', () => {
+  playing = false; document.getElementById('btn-play').textContent = 'PLAY';
+  clearTimeout(animId); stepPSO(); render();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  playing = false; document.getElementById('btn-play').textContent = 'PLAY';
+  clearTimeout(animId); initPSO(); render();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+initPSO();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,1288 @@
+\documentclass[10pt,a4paper]{article}
+
+% ============================================
+% ESSENTIAL PACKAGES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{margin=1in}
+% ============================================
+% MATHEMATICS PACKAGES
+% ============================================
+\usepackage{amsmath}       % Essential math environments
+\usepackage{amssymb}       % Math symbols
+\usepackage{amsthm}        % Theorem environments
+\usepackage{mathtools}     % Extended math tools
+\usepackage{bm}            % Bold math symbols
+\usepackage{bbm}           % Blackboard bold for indicator functions
+
+% ============================================
+% THEOREM ENVIRONMENTS
+% ============================================
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{assumption}[theorem]{Assumption}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{note}[theorem]{Note}
+
+% ============================================
+% ALGORITHM PACKAGES
+% ============================================
+\usepackage{algorithm}
+\usepackage{algpseudocode}  % For algorithmic environment
+\usepackage{algorithmicx}
+
+% Customize algorithm appearance
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+% ============================================
+% GRAPHICS AND TABLES
+% ============================================
+\usepackage{graphicx}
+\usepackage{float}          % For [H] placement specifier
+\usepackage{caption}
+\usepackage{subcaption}     % For subfigures
+\usepackage{booktabs}       % Professional tables
+\usepackage{multirow}       % Multirow cells in tables
+\usepackage{array}          % Extended column definitions
+
+% ============================================
+% COLORS AND HIGHLIGHTING
+% ============================================
+\usepackage{xcolor}
+\definecolor{linkblue}{RGB}{0,0,180}
+\definecolor{citegreen}{RGB}{0,120,0}
+
+% ============================================
+% HYPERLINKS AND REFERENCES
+% ============================================
+\usepackage{hyperref}
+\hypersetup{
+	colorlinks=true,
+	linkcolor=linkblue,
+	citecolor=citegreen,
+	urlcolor=linkblue,
+	bookmarksopen=true,
+	pdftitle={MATH 3P99 Project},
+	pdfauthor={Gabe Damore, Chris Ortiz}
+}
+\usepackage[capitalize,noabbrev]{cleveref}  % Smart references
+
+% ============================================
+% BIBLIOGRAPHY
+% ============================================
+\usepackage[style=numeric,sorting=none,backend=biber]{biblatex}
+\addbibresource{references.bib}
+
+% ============================================
+% CODE LISTINGS (if needed)
+% ============================================
+\usepackage{listings}
+\lstset{
+	basicstyle=\ttfamily\small,
+	breaklines=true,
+	frame=single,
+	numbers=left,
+	numberstyle=\tiny,
+	commentstyle=\color{green!60!black},
+	keywordstyle=\color{blue},
+	stringstyle=\color{red}
+}
+
+% ============================================
+% CUSTOM COMMANDS
+% ============================================
+% Common mathematical operators
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\epi}{epi}
+
+% Vectors and matrices
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+
+% Sets
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+
+
+\usepackage{changepage}
+\newcommand{\proofstep}[1]{\par\medskip\noindent\textbf{#1.}\par\smallskip}
+% Norms and inner products
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+% Probability
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\text{Var}}
+
+% Optimization specific
+\newcommand{\KKT}{\text{KKT}}
+\newcommand{\NE}{\text{NE}}  % Nash Equilibrium
+\newcommand{\ENE}{\text{ENE}} % Efficient Nash Equilibrium
+
+% ============================================
+% DOCUMENT INFORMATION
+% ============================================
+\title{Exploring Problem Reduction of Single-Leader Multi-Follower Games\\
+	\large MATH 3P99 Project}
+\author{Gabe Damore (\textit{jq23mu@brocku.ca}), Chris Ortiz \textit{(tl22ba@brocku.ca)}}
+\date{March 2026}
+
+% ============================================
+% DOCUMENT BEGINS
+% ============================================
+\begin{document}
+	
+	\maketitle
+	
+	\tableofcontents
+	\newpage
+	
+	\section{Abstract}
+	This paper will discuss Single-Leader Multi-Follower Games (SLMFG's), their structure, existence theorems, complexity, and an equivalent reduction presented by Liu \textit{et. al} in \cite{liu2021stackelberg}. Additionally, we will discuss an approximation method for discovering the Nash Equilibrium of a SLMFG, and apply it to a real world scenario, to examine the balance between the leader's decision making and the effect on the large population.
+	\section{Introduction -- Single Leader Multi-Follower Games}
+	An SLMFG occurs where a player $x$, referred to as the leader, or player 1, will announce their strategy, and $i$ followers $y_i$ will try to optimize based on $x$'s decision taken. Then, $x$ will anticipate how $y$ responds, and thus try to maxmize his utility accounting for the follower's behaviour. The main distinction is that the followers' utility potential is determined entirely by the leader's decision. We will introduce the formal definition of the SLMFG. 
+	\subsection{Definition of the SLMFG}
+	
+	Let $X$ denote the set of leader actions, and let $I = \{1, \ldots, n\}$ denote the set of followers. The strategy space of follower $i$ is $Y_i$, and we define the joint strategy space as the Cartesian product
+	\[
+	Y = \prod_{i \in I} Y_i.
+	\]
+	For each $i \in I$, we write
+	\[
+	Y_{-i} = \prod_{j \in I \setminus \{i\}} Y_j
+	\]
+	for the strategy space of all followers except $i$. Each follower $i$ selects a strategy $y_i \in Y_i$, and the joint strategy profile is denoted $y = (y_i)_{i \in I} \in Y$.
+	
+	In its most general form, the SLMFG is defined as follows: the leader selects $x \in X$ to maximize their payoff $\varphi : X \times Y \to \mathbb{R}$, while each follower $i \in I$ simultaneously minimizes their own payoff $f_i : X \times Y \to \mathbb{R}$, in response to the leaders action. The leader will anticipate the followers strategies, and select a strategy to maximize their payoff, assuming the followers act greedily:
+        \begin{align*}
+	&\max_{x \in X}\;\varphi(x,y) \quad \text{s.t.}\\[4pt]
+	& y_i \in \argmin_{u_i \in Y_i}\; f_i(x,u_i,y_{-i}) \qquad \forall\,i \in I.
+\end{align*}
+	
+	
+	This is a classical bilevel optimization problem. Problems of such structure have been proven NP-Hard, by Hansen et.\ al \cite{hansen1992bilevel}, reducing the KERNEL graph problem to a linear bilevel optimization problem\footnote{A problem is \emph{NP-hard} if every problem in NP (nondeterministic polynomial time) can be reduced to it in polynomial time. NP-hardness does not require the problem itself to be in NP---it indicates the problem is at least as hard as the hardest problems in NP. For decision problems, no polynomial-time algorithm is known for any NP-hard problem, and the prevailing conjecture ($P \ne NP$) suggests none exists. See \cref{app:np} for formal definitions and the Hansen and Murty reductions.} (see \cref{app:hansen}). This motivates a reduction to simpler system that suffices a Nash Equilibrium. Liu \textit{et. al } proposed such a reduction in \cite{liu2021stackelberg}.
+	
+	\subsubsection{Problem Assumptions}
+	
+	We assume each player is restricted to feasibility constraints. The leader's feasible set is characterized by $G : X \to \mathbb{R}$, which depends only on $x$. Each follower $i$ is subject to a constraint $g_i : X \times Y \to \mathbb{R}$ that may depend on the leader's action and the strategies of other followers. This asymmetric dependence structure is characteristic of bilevel optimization.
+	
+	\begin{assumption}\label{ass:1}
+		
+		\leavevmode\par
+		
+		\begin{enumerate}
+			\item $\varphi : X \times Y \to \mathbb{R}$ and $G : X \to \mathbb{R}$ are continuous.
+			\item $f_i : X \times Y \to \mathbb{R}$ and $g_i : X \times Y \to \mathbb{R}$ are differentiable with locally Lipschitz continuous (\ref{app:lipschitz}) gradients, for all $i \in I$.
+			\item For every $i \in I$ and fixed $y_{-i}$, the functions $f_i(x, \cdot, y_{-i})$ and $g_i(x, \cdot, y_{-i})$ are convex in $y_i$.
+		\end{enumerate}
+	\end{assumption}
+
+	Liu \textit{et.\ al} claim that these three conditions suffice for the existence of a Nash equilibrium, citing Yu \cite{yu2008existence}. However, Yu's existence theorem imposes additional structural requirements on the strategy sets and the constraint mapping that Assumption~\ref{ass:1} does not address. In particular, Yu requires:
+	\begin{enumerate}
+		\item[(i)] The strategy sets $X$ and $Y_i$ (for each $i \in I$) are \emph{nonempty, compact, and convex} subsets of locally convex topological vector spaces. Compactness is essential: it guarantees that continuous functions attain their extrema (by the Extreme Value Theorem) and that the best-response mapping $K(x)$ is well-defined.
+		\item[(ii)] The follower feasible set $\Omega(x)$ is \emph{nonempty} for every $x \in \bar{X}$, so that the game is well-posed for each leader action.
+		\item[(iii)] The set-valued constraint mapping $x \mapsto \Omega(x)$ is \emph{continuous} (both upper and lower hemicontinuous) with \emph{compact convex} values.
+		\item[(iv)] The objective functions are \emph{quasi-convex} jointly in the player's own decision and the response variable---not merely convex in $y_i$ alone. Quasi-convexity is weaker than convexity, but Yu's condition applies to the pair $(x_i, y_i)$ rather than to $y_i$ in isolation.
+	\end{enumerate}
+	Conditions (i)--(iii) are topological hypotheses on the \emph{sets}, whereas Assumption~\ref{ass:1} concerns only the \emph{functions}. Throughout this paper we adopt these additional conditions implicitly, noting that they are automatically satisfied in the finite-dimensional, box-constrained setting of our numerical example (Section~5).
+
+	\subsection{Characterizing Optimality}
+	
+	We introduce the following sets to characterize the feasible region and equilibrium structure of the game. The \emph{joint feasible set} $\Omega$, the \emph{follower feasible set} given leader action $x$, $\Omega( \tilde x)$, and the \emph{leader admissible set} $\bar{X}$ are defined by
+	\begin{align}
+		\Omega    &= \bigl\{(x,y) \in X \times Y \mid G(x) \leq 0,\; g_i(x,y_i,y_{-i}) \leq 0,\; \forall i \in I\bigr\}, \label{eq:Omega} \\
+		\Omega(\tilde x) &= \bigl\{y \in Y \mid g_i(\tilde x,y_i,y_{-i}) \leq 0,\; \forall i \in I\bigr\}, \label{eq:Omega-x} \\
+		\bar{X}   &= \bigl\{x \mid \exists\, y : (x,y) \in \Omega\bigr\}. \label{eq:Xbar}
+	\end{align}
+	Given $\Omega( \tilde x)$, the \emph{best-response mapping} $K( \tilde x)$ collects all follower strategy profiles that constitute a Nash equilibrium among the followers for a fixed leader action $\tilde x$:
+	\begin{equation}
+		K(\tilde x) = \bigl\{y \in \Omega(\tilde x) \mid f_i(\tilde x,y_i,y_{-i}) \leq f_i(\tilde x,u_i,y_{-i}),\; \forall u_i \in Y_i,\; \forall i \in I\bigr\}. \label{eq:K}
+	\end{equation}
+	The \emph{induced Nash equilibrium domain} is then
+	\begin{equation}
+		\Xi = \bigl\{(x,y) \mid \tilde x \in \bar{X},\; y \in K(\tilde x)\bigr\}. \label{eq:Xi}
+	\end{equation}
+	
+	\begin{definition}\label{conds}[Nash Equilibrium of the SLMFG]\\
+		
+		A strategy profile $(x^*, y^*) \in \Xi$ is a Nash equilibrium of the SLMFG if the followers are individually best-responding,
+		\begin{equation}
+			f_i(x^*, y_i^*, y_{-i}^*) = \min_{u_i \in Y_i}\; f_i(x^*, u_i, y_{-i}^*), \qquad \forall i \in I, \label{eq:ne-follower}
+		\end{equation}
+		and the leader cannot improve by unilaterally deviating,
+		\begin{equation}
+			\varphi(x^*, y^*) = \max_{x \in \bar{X}}\; \varphi(x, y^*). \label{eq:ne-leader}
+		\end{equation}
+		Equivalently, conditions \eqref{eq:ne-follower}--\eqref{eq:ne-leader} are jointly captured by
+		\begin{equation}
+			\varphi(x^*, y^*) = \max_{(x,y)\,\in\,\Xi}\; \varphi(x, y). \label{eq:ne-constrained}
+		\end{equation}
+	\end{definition}
+	
+	Under Assumption~\ref{ass:1} together with conditions (i)--(iv) above, Yu \cite{yu2008existence} proved that a Nash equilibrium satisfying Definition~\ref{conds} exists for this formulation.
+	
+	
+	\subsection{Defining the Efficient Nash Equilibrium}
+	
+	It is known that many Nash Equilibria can exist in $n$ player games. Those with unique equilibrium are specific cases of general strategic games. Thus, we are inclined to define a 'best' or 'efficient' Nash equilibrium. Liu et. al define the efficient Nash equilibrium as follows \cite{liu2021stackelberg}.
+	Define the utility functions $U_k : X \times Y \to \mathbb{R}$ for $k = 0, 1, \ldots, n$ by
+	\begin{equation}
+		U_0(x,y) = \varphi(x,y), \qquad U_i(x,y) = -f_i(x,y_i,y_{-i}), \quad i \in I, \label{eq:utility}
+	\end{equation}
+	since $y_i$ wants to minimize, so that higher $U_k$ is preferred by every player. Let $S$ denote the set of all Nash equilibria of the SLMFG.
+	
+	\begin{definition}\label{def:ene}[Efficient Nash Equilibrium]
+		A strategy profile $Z^* = (x^*, y^*) \in \Xi$ is an \emph{efficient Nash equilibrium} if for every $Z \in \Xi$,
+		\begin{equation}
+			\sum_{i=0}^{n} U_i(Z) \leq \sum_{i=0}^{n} U_i(Z^*). \label{eq:ene}
+		\end{equation}
+	\end{definition}
+	
+	Equivalently, $(x^*, y^*) \in \Xi$ is an efficient Nash equilibrium if and only if
+	\begin{align}
+		\varphi(x^*, y^*) &= \max_{x \in \bar{X}}\;\max_{y \in K(x)}\;\varphi(x, y), \label{eq:ene-1} \\
+		y^* &\in K(x^*), \label{eq:ene-2} \\
+		\varphi(x^*, y) &\leq \varphi(x^*, y^*), \quad \forall\, y \in K(x^*), \label{eq:ene-3} \\
+		\sum_{i=1}^{n} U_i(x^*, y) &\leq \sum_{i=1}^{n} U_i(x^*, y^*), \quad \forall\, y \in K(x^*). \label{eq:ene-4}
+	\end{align}
+	
+\section{Constrained Optimization}
+
+Before introducing the follower subproblems formally, it is helpful to recall the geometric intuition behind constrained optimization. Consider minimizing a smooth objective $f(\mathbf{u})$ over a feasible region described by a smooth inequality constraint
+\[
+g(\mathbf{u}) \leq 0.
+\]
+Two qualitatively different situations may occur. Recall the Lagrangian function:
+
+\[
+\mathcal{L}(\textbf{u}^*) := f(\mathbf{u}^*) = -\lambda^*g(\mathbf{u}^*).
+\]
+
+\subsection{Geometric Intuition: Inactive and Active Constraints}
+\paragraph{Active constraint.}
+\begin{adjustwidth}{1.5em}{0pt}
+	If the unconstrained minimizer lies outside the feasible region, then it is infeasible and cannot be chosen. The constrained optimum must instead occur on the boundary
+	\[
+	g(\mathbf{u}^*) = 0.
+	\]
+	At such a point, the objective can no longer decrease in any feasible direction. Geometrically, the gradient of the objective must align with the gradient of the active constraint, so there exists some multiplier $\lambda^*>0$ such that
+	\[
+	\nabla f(\mathbf{u}^*) = -\lambda^* \nabla g(\mathbf{u}^*).
+	\]
+	Thus the boundary itself determines the location of the optimum: the constraint is \emph{binding}.
+\end{adjustwidth}
+
+
+\paragraph{Inactive constraint.}
+\begin{adjustwidth}{1.5em}{0pt}
+If the unconstrained minimizer of $f$ lies strictly inside the feasible region, then the constraint does not affect the solution. The optimum is achieved at an interior point, so the usual unconstrained first-order condition holds:
+\[
+\nabla f(\mathbf{u}^*) = 0,
+\qquad
+g(\mathbf{u}^*) < 0.
+\]
+In this case the constraint is \emph{non-binding}: the optimum lies within the feasible region. Equivalently, imposing stationarity of the Lagrangian, the multiplier vanishes, so $\lambda^*=0$.
+\end{adjustwidth}
+
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{nonbinding.png}
+		\caption{Non-binding constraint: $\nabla f = 0$ in the interior.}
+		\label{fig:nonbinding}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{binding.png}
+		\caption{Binding constraint: $g=0$ and $\nabla f = -\lambda \nabla g$.}
+		\label{fig:binding}
+	\end{subfigure}
+	\caption{Geometric interpretation of constrained optimization. Left: the constraint is inactive and the unconstrained minimizer is feasible. Right: the constraint is active and the optimum lies on the boundary.}
+	\label{fig:kkt-geometry}
+\end{figure}
+\paragraph{Summary.}
+\begin{adjustwidth}{1.5em}{0pt}
+The two cases may be read informally as follows:
+\[
+\text{either } \nabla f(\mathbf{u}^*) = 0 \text{ and the constraint is inactive,}
+\]
+or
+\[
+\text{the constraint is active } \bigl(g(\mathbf{u}^*)=0\bigr) \text{ and the optimum is determined by the Lagrangian balance.}
+\]
+This dichotomy is exactly what the Karush--Kuhn--Tucker conditions formalize.
+\end{adjustwidth}
+\subsection{Karush--Kuhn--Tucker Conditions}
+
+The two cases above are unified by the KKT conditions. For a constrained optimum $\mathbf{u}^*$, there exists a multiplier $\lambda^* \geq 0$ such that
+\begin{align}
+	\nabla f(\mathbf{u}^*) + \lambda^* \nabla g(\mathbf{u}^*) &= 0, \\
+	g(\mathbf{u}^*) &\leq 0, \\
+	\lambda^* g(\mathbf{u}^*) &= 0.
+\end{align}
+The complementary slackness condition
+\[
+\lambda^* g(\mathbf{u}^*) = 0
+\]
+encodes precisely the two geometric cases above:
+\begin{itemize}
+	\item if $g(\mathbf{u}^*)<0$, then necessarily $\lambda^*=0$, so we recover the interior condition $\nabla f(\mathbf{u}^*)=0$;
+	\item if $\lambda^*>0$, then necessarily $g(\mathbf{u}^*)=0$, so the optimum lies on the boundary.
+\end{itemize}
+
+We now apply this framework to the follower payoff functions in the SLMFG.
+
+
+
+\section{Transforming the SLMFG}
+
+\subsection{Follower Subproblems}
+
+Fix a leader decision $\tilde{x}$. Each follower $i$ solves
+\[
+\min_{y_i \in Y_i} f_i(\tilde{x}, y_i, y_{-i}) \quad \text{subject to} \quad g_i(\tilde{x}, y_i, y_{-i}) \leq 0.
+\]
+
+Under the assumptions stated above, by the EVT each problem admits a solution, and convexity in $y_i$ ensures the KKT conditions are necessary and sufficient.
+
+Define the Lagrangian
+\[
+\mathcal{L}_i(y_i, \lambda_i)
+= f_i(\tilde{x}, y_i, y_{-i}^*) + \lambda_ig_i(\tilde{x}, y_i, y_{-i}^*),
+\]
+with $\lambda_i \geq 0$. The KKT system is
+\[
+\nabla_{y_i} \mathcal{L}_i = 0, \qquad
+0 \leq \lambda_i \perp -g_i \geq 0.
+\]
+
+---
+
+\subsection{Characterization of Followers' Nash Equilibrium}
+
+Now, we will proceed to define a sufficient condition for all follower's invariance in response to the leader's strategy.
+
+\begin{lemma}\label{lem:fo}
+	Let $h: \mathbb{R} \to \mathbb{R}$ be convex and differentiable. Then for all
+	$y, u \in \mathbb{R}$:
+	\[
+	h(u) \;\geq\; h(y) + h'(y)(u - y).
+	\]
+\end{lemma}
+
+\begin{proof}
+	\begin{adjustwidth}{1.5em}{0pt}
+	By convexity of $h$, for any $t \in [0, 1]$:
+	\[
+	h\bigl(y + t(u - y)\bigr) \;\leq\; (1-t)\,h(y) + t\,h(u) \;=\; h(y) + t\bigl(h(u) - h(y)\bigr).
+	\]
+	Subtracting $h(y)$ and dividing by $t > 0$:
+	\[
+	\frac{h\bigl(y + t(u-y)\bigr) - h(y)}{t}
+	\;=\; \frac{h\bigl(y + t(u-y)\bigr) - h(y)}{t(u-y)} \cdot (u-y)
+	\;\leq\; h(u) - h(y).
+	\]
+	Taking $t \to 0^+$, the left factor converges to $h'(y)$ by definition, so:
+	\[
+	h'(y)(u-y) \;\leq\; h(u) - h(y),
+	\]
+	\[
+	\therefore \quad h(u) \;\geq\; h(y) + h'(y)(u - y). \qedhere
+	\]
+	\end{adjustwidth}
+\end{proof}
+
+\begin{remark}
+	\leavevmode\par
+	
+	When $h$ depends on multiple variables but is convex and differentiable in one
+	of them, say $y_i$, the identical argument applies with all other variables
+	held fixed. The derivative $h'(y_i)$ becomes $\frac{\partial h}{\partial y_i}$,
+	still a scalar, and the lemma reads:
+	\[
+	h(u_i) \;\geq\; h(y_i) + \frac{\partial h}{\partial y_i}(y_i)(u_i - y_i).
+	\]
+		The geometric interpretation of this condition is that the \textit{tangent line} directed in the \textit{$y_i$ axis} at any point within the domain will lie under the function $h$.
+		
+	This is the form we employ for $f_i$ and $g_i$ below.
+\end{remark}
+
+
+
+
+\begin{theorem}\label{thm:kkt-ne}
+	Under Assumption~\ref{ass:1}, fix a leader decision $x$. Suppose that for each follower $i \in \mathcal{I}$ there exists a multiplier $\lambda_i^* \geq 0$ such that
+	\[
+	\nabla_{y_i}\mathcal{L}_i(y_i^*,\lambda_i^*) = 0,
+	\qquad
+	g_i(x,y_i^*,y_{-i}^*) \le 0,
+	\qquad
+	\lambda_i^*\, g_i(x,y_i^*,y_{-i}^*)=0.
+	\]
+	Then $y^*$ is a Nash equilibrium of the follower game corresponding to $x$.
+	
+\end{theorem}
+
+\begin{proof}
+	\leavevmode\par
+	\begin{adjustwidth}{1.5em}{0pt}
+	\proofstep{A Single Follower's Optimality}
+	\begin{adjustwidth}{1.5em}{0pt}
+	Fix $x = x^*$ and consider a single follower $i$ with scalar strategy
+	$y_i \in \mathbb{R}$, all other strategies $y_{-i}^*$ held fixed. Write:
+	\[
+	f(y_i) := f_i(x^*, y_i, y_{-i}^*), \qquad
+	g(y_i) := g_i(x^*, y_i, y_{-i}^*).
+	\]
+	Both $f$ and $g$ are convex and differentiable in $y_i$ by
+	Assumption~\ref{ass:1}(2,3). The KKT conditions \eqref{eq:KKT} at $y_i^*$ become:
+	\begin{align}
+		f'(y_i^*) + \lambda_i^*\, g'(y_i^*) &= 0, \label{eq:stat1}\\
+		\lambda_i^* &\geq 0, \label{eq:dual1}\\
+		g(y_i^*) &\leq 0, \label{eq:prim1}\\
+		\lambda_i^*\, g(y_i^*) &= 0. \label{eq:cs1}
+	\end{align}
+	Let $u_i$ be any feasible strategy for this follower, so $g(u_i) \leq 0$.
+	We wish to show $f(y_i^*) \leq f(u_i)$.
+	
+	Apply Lemma~\ref{lem:fo} to $f$ at $y_i^*$:
+	\begin{equation}\label{eq:f-fo}
+		f(u_i) \;\geq\; f(y_i^*) + f'(y_i^*)(u_i - y_i^*).
+	\end{equation}
+	
+	By stationarity \eqref{eq:stat1}, $f'(y_i^*) = -\lambda_i^* g'(y_i^*)$,
+	so substituting into \eqref{eq:f-fo}:
+	\begin{equation}\label{eq:f-sub}
+		f(u_i) \;\geq\; f(y_i^*) - \lambda_i^*\, g'(y_i^*)(u_i - y_i^*).
+	\end{equation}
+	
+	Apply Lemma~\ref{lem:fo} to $g$ at $y_i^*$:
+	\[
+	g(u_i) \;\geq\; g(y_i^*) + g'(y_i^*)(u_i - y_i^*),
+	\]
+	which rearranges to:
+	\begin{equation}\label{eq:g-fo}
+		g'(y_i^*)(u_i - y_i^*) \;\leq\; g(u_i) - g(y_i^*).
+	\end{equation}
+	
+	Since $\lambda_i^* \geq 0$ by \eqref{eq:dual1}, multiplying both sides of
+	\eqref{eq:g-fo} by $-\lambda_i^*$ reverses the inequality:
+	\begin{equation}\label{eq:g-scaled}
+		-\lambda_i^*\, g'(y_i^*)(u_i - y_i^*) \;\geq\; -\lambda_i^*\bigl(g(u_i) - g(y_i^*)\bigr).
+	\end{equation}
+	
+	Substituting \eqref{eq:g-scaled} into \eqref{eq:f-sub}:
+	\[
+	f(u_i) \;\geq\; f(y_i^*) - \lambda_i^*\bigl(g(u_i) - g(y_i^*)\bigr).
+	\]
+	
+	By complementary slackness \eqref{eq:cs1}, $\lambda_i^* g(y_i^*) = 0$, so:
+	\[
+	f(u_i) \;\geq\; f(y_i^*) - \lambda_i^*\, g(u_i) \;\geq\; f(y_i^*).
+	\]
+	
+	since $u_i$ is feasible $g(u_i) \leq 0$, and $\lambda_i^* \geq 0 \implies -\lambda_i^* g(u_i) \geq 0$.\\[4pt] Therefore $y_i^*$ minimises $f_i(x^*, \cdot, y_{-i}^*)$ over all feasible $u_i$.
+	
+\end{adjustwidth}
+	\proofstep{Extension to All Followers}
+	\begin{adjustwidth}{1.5em}{0pt}
+	The argument in Stage~1 made no use of the index $i$ or the strategies of
+	other followers beyond treating them as fixed constants. Therefore the
+	identical argument applies to every $i \in I$ simultaneously.
+	
+	Stacking these sufficient conditions across all players, define
+	\[
+	\Theta(\tilde{x}, y, \lambda)
+	=
+	\begin{pmatrix}
+		\nabla_{y_i} \mathcal{L}_i(y_i, \lambda_i) \\
+		\lambda_i \cdot g_i(\tilde{x}, y_i, y_{-i}^*)
+	\end{pmatrix}_{i \in \mathcal{I}}.
+	\]
+	
+\[
+\Theta(\tilde{x}, y, \lambda)=0
+\iff
+y^* \text{ is a Nash equilibrium of the followers given } \tilde{x}.
+\]
+\end{adjustwidth}
+\end{adjustwidth}
+\end{proof}
+
+---
+
+\subsection{Smoothing via Fischer--Burmeister Functions}
+
+Define
+\[
+\phi^{\mathrm{FB}}(E,F) = E + F - \sqrt{E^2 + F^2}.
+\]
+
+
+\begin{lemma}[Fischer--Burmeister equivalence]
+
+	Let $E, F \in \mathbb{R}$. Then
+	\[
+	\phi^{\mathrm{FB}}(E,F)
+	:= E + F - \sqrt{E^2 + F^2} = 0
+	\]
+	if and only if
+	\[
+	E \geq 0,\quad F \geq 0,\quad EF = 0.
+	\]
+
+\end{lemma}
+
+
+The geometry of this equivalence is illustrated in Figure~\ref{fig:fb-geometry},
+where the zero set of $\phi^{\mathrm{FB}}$ lies precisely along the
+nonnegative coordinate axes.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.55\textwidth]{fb_graph.png}
+	\caption{Zero level set of the Fischer--Burmeister function 
+		$\phi^{\mathrm{FB}}(a,b) = a + b - \sqrt{a^2 + b^2}$. 
+		The condition $\phi^{\mathrm{FB}}(a,b)=0$ holds only along the nonnegative coordinate axes, illustrating complementarity ($a \geq 0$, $b \geq 0$, and $ab=0$).}
+	\label{fig:fb-geometry}
+\end{figure}
+\begin{proof}
+	\leavevmode\par
+	\begin{adjustwidth}{1.5em}{0pt}
+	$(\Rightarrow)$\\
+	\begin{adjustwidth}{1.5em}{0pt}
+	 Suppose
+	\[
+	E + F = \sqrt{E^2 + F^2}.
+	\]
+	Squaring both sides gives
+	\[
+	(E+F)^2 = E^2 + F^2
+	\;\;\Rightarrow\;\;
+	E^2 + 2EF + F^2 = E^2 + F^2
+	\;\;\Rightarrow\;\;
+	2EF = 0,
+	\]
+	so $EF = 0$.
+	
+	It remains to show $E, F \geq 0$. Since $\sqrt{E^2+F^2} \geq 0$, we must have
+	\[
+	E + F \geq 0.
+	\]
+	If either $E < 0$ or $F < 0$, then $E+F < \sqrt{E^2+F^2}$,	contradicting the assumption of equality. So, $E, F \geq 0$.
+		\end{adjustwidth}
+	$(\Leftarrow)$\\
+		\begin{adjustwidth}{1.5em}{0pt}
+	 If $E, F \geq 0$ and $EF = 0$, then either:
+	- $E = 0$, so $\phi = F - |F| = 0$, or
+	- $F = 0$, so $\phi = E - |E| = 0$.
+	
+	Thus $\phi^{\mathrm{FB}}(E,F)=0$.
+	\end{adjustwidth}
+		\end{adjustwidth}
+	\end{proof}
+
+
+Thus the complementarity condition
+\[
+0 \leq \lambda_i \perp -g_i \geq 0
+\]
+ \qquad is equivalent to
+\[
+\phi^{\mathrm{FB}}(\lambda_i, -g_i) = 0.
+\]
+
+We therefore rewrite
+\[
+\Theta(x,y,\lambda)
+=
+\begin{pmatrix}
+	\nabla_{y_i} \mathcal{L}_i \\
+	\phi^{\mathrm{FB}}(\lambda_i, -g_i)
+\end{pmatrix}_{i \in \mathcal{I}}.
+\]
+
+---
+
+\subsection{Merit Function Formulation}
+\label{sec:merit}
+For convenience of optimization in Section~\ref{sec:ipso-slmfg}*, we reduce this system of equations to the scalar 
+merit function $\mathbf{F} : \mathbb{R}^{\dim(\Theta)} \rightarrow \mathbb{R}$,
+\[
+\mathbf{F}(x,y,\lambda) = \|\Theta(x,y,\lambda)\|^2.
+\]
+
+Then
+\[
+\mathbf{F}(x,y,\lambda) = 0
+\iff \Theta(x,y,\lambda)=0
+\iff (x,y)\ \text{is a followers' Nash equilibrium},
+\]
+since $\mathbb{R}^{\dim(\Theta)}$ is an inner product space and positive definiteness holds.\footnote{An inner product $\langle \cdot, \cdot \rangle$ on a vector space satisfies \emph{positive definiteness}: $\langle v, v \rangle \geq 0$ for all $v$, with equality if and only if $v = 0$. Applied here, $\mathbf{F}(x,y,\lambda) = \|\Theta\|^2 = \langle \Theta, \Theta \rangle = 0$ forces $\Theta = 0$, since the only vector with zero norm is the zero vector.}
+
+---
+
+\subsection{Leader Problem (Bilevel Structure)}
+
+The leader anticipates the followers' equilibrium response and solves
+\[
+x^* \in \arg\max_{x \in X} \; \varphi(x, y^*(x)),
+\]
+where $y^*(x)$ satisfies
+\[
+\Theta(x, y^*(x), \lambda^*(x)) = 0.
+\]
+
+Equivalently, the SLMFG reduces to the bilevel system:
+\[
+\begin{cases}
+	\displaystyle \max_{x,y,\lambda} \;\; \varphi(x,y) \\
+	\text{subject to } \mathbf{F}(x,y,\lambda) = 0.
+\end{cases}\]
+
+
+	\subsection{Complexity of Nonlinear Complementarity Programming Problems}
+	The system of equations which we've reduced the SLMFG to is a set of nonlinear 
+	complementarity constraints. Furthermore, we have not imposed any assumptions of 
+	convexity on the payoff functions $f_i$, or the constraint functions $g_i,G$. Thus, 
+	the true calculation of the $(x,Y)$ pair satisfying the NCP problem is extremely
+	difficult to compute. In fact, this is an NP-hard problem.
+	Murty reduced an 
+	established NP-hard problem---the Subset Sum Problem---to a nonconvex Quadratic 
+	Programming Problem \cite{murty1985npqp} \ref{app:murty}. Thus, we know 
+	a Nonconvex Programming problem is minimally as difficult as an NP-hard problem, and there currently exists no polynomial time algorithm to solve such 
+	NLPs.\footnote{The distinction between polynomial and exponential complexity is 
+		fundamental to computational feasibility. Polynomial algorithms scale as $O(n^k)$ 
+		for some constant $k$, while exponential algorithms scale as $O(c^n)$ for $c > 1$. 
+		Even modest bases grow catastrophically: $2^{100} \approx 1.27 \times 10^{30}$, 
+		while $100^3 = 10^6$---a difference of 24 orders of magnitude at the same input 
+		size. Classic polynomial 
+		algorithms include matrix multiplication at $O(n^{2.37})$ and sorting at 
+		$O(n \log n)$.}
+	
+	Therefore, we must settle for an approximation, an algorithmically efficient 
+	estimation, where the programmer has control over the runtime, and in turn, has a 
+	marginal error from the true optima. 
+	
+	\section{Heuristic Search on the strategy space $\mathcal{X} \times \mathcal{Y}$}
+	
+	Liu implements Particle Swarm Optimization (PSO) to navigate the search space. Other heuristic searches include gradient descent, or Newton's Method. PSO outperforms these methods under nonconvex search spaces, as gradient based methods are susceptible to converging on local optima, rather than finding the true global optimum. PSO mitigates this behaviour by balancing \textit{exploitation} and \textit{exploration}. Liu implmements \textit{Immune Particle Swarm Optimization}, a modification to vanilla PSO designed by \cite{29} to preserve diversity within the population, and in turn, increase the likelihood to find the \emph{true} optimum. 
+	
+	
+	\subsection{Introduction to Particle Swarm Optimization}
+	PSO draws inspiration from the behaviour of flocking birds, or a school of fish, where each individual's action is inspired by the greater population which it belongs to.
+	
+	\subsubsection{The PSO Algorithm}
+	
+	Let $f : \R^d \to \R$ denote the \emph{fitness function} (objective) that each particle seeks to minimise.  In our setting $f = \|\Theta\|^2$, so that $f = 0$ certifies a follower Nash equilibrium.
+
+	At each iteration, every particle $k$ updates its velocity, position, personal best, and the swarm global best according to
+	\begin{align}
+		v^{(k)}_{t+1} &= w\, v^{(k)}_t
+		+ c_1 r_1 \!\bigl(p^{(k)}_t - u^{(k)}_t\bigr)
+		+ c_2 r_2 \!\bigl(g_t - u^{(k)}_t\bigr), \label{eq:pso-vel}\\
+		u^{(k)}_{t+1} &= u^{(k)}_t + v^{(k)}_{t+1}, \label{eq:pso-pos}\\
+		p^{(k)}_{t+1} &= \begin{cases}
+			u^{(k)}_{t+1} & \text{if } f\!\bigl(u^{(k)}_{t+1}\bigr) < f\!\bigl(p^{(k)}_t\bigr),\\
+			p^{(k)}_t     & \text{otherwise,}
+		\end{cases} \label{eq:pso-pbest}\\
+		g_{t+1} &= \operatorname*{arg\,min}_{k}\, f\!\bigl(p^{(k)}_{t+1}\bigr), \label{eq:pso-gbest}
+	\end{align}
+	where $w$ is the inertia weight, $c_1, c_2$ are cognitive and social acceleration coefficients,
+	and $r_1, r_2 \sim \mathcal{U}(0,1)$ are independent random scalars drawn each iteration.
+	
+\subsubsection{Convergence of PSO}
+While PSO is primarily used
+as a heuristic method, theoretical results establish that, under
+appropriate parameter choices, particle trajectories converge to a
+stable point.
+
+Consider the standard PSO update with inertia:
+\[
+v(t+1) = w v(t) + \phi_1 (y - u(t)) + \phi_2 (\hat{y} - u(t)),
+\qquad
+u(t+1) = u(t) + v(t+1),
+\]
+where $y$ is the personal best and $\hat{y}$ is the global best.
+
+By substitution, this yields a second-order linear recurrence:
+\[
+u_{t+1} = (1 + w - \phi_1 - \phi_2)u_t - w u_{t-1} + \phi_1 y + \phi_2 \hat{y}.
+\]
+
+This system can be analyzed via its associated linear dynamical system.
+In particular, convergence depends on the eigenvalues of the corresponding
+transition matrix. Let $\lambda_1, \lambda_2$ denote these eigenvalues.
+Then:
+
+\[
+\text{PSO converges} \quad \Longleftrightarrow \quad
+\max\{|\lambda_1|, |\lambda_2|\} < 1.
+\]
+
+Under this condition, the particle trajectory satisfies
+\[
+\lim_{t \to \infty} u(t)
+=
+\frac{\phi_1 y + \phi_2 \hat{y}}{\phi_1 + \phi_2},
+\]
+i.e., each particle converges to a weighted average of its personal best
+and the global best. \cite{vandenbergh2006pso}
+
+\medskip
+
+A practical sufficient condition for convergence can be expressed in terms
+of the control parameters. Let $c_1, c_2$ be the maximum acceleration
+coefficients. Then convergence is ensured if
+\[
+w > \tfrac{1}{2}(c_1 + c_2) - 1,
+\]
+which guarantees that the spectral radius of the system is strictly less
+than one.
+
+\medskip
+
+When this condition holds, particle trajectories exhibit damped oscillatory
+behavior, analogous to a stable second-order dynamical system. Conversely,
+poor parameter choices (e.g., large acceleration or inertia) may lead to
+cyclic or divergent trajectories, highlighting the sensitivity of PSO to
+its control parameters.
+
+\medskip
+
+Although these results are derived under simplified assumptions (e.g.,
+fixed best positions), they provide theoretical justification for the
+empirical reliability of PSO as a heuristic optimization method.
+
+
+	\subsection{Immune Variation}
+	
+	Immune PSO (IPSO) is a variation of particle swarm optimization inspired by immune biological systems, particularly mechanisms regulating antibody concentration and diversity \cite{jiao2012ipso}. Applying this to an evolutionary framework has one main motive; to preserve diversity in the population of particles. This is enforced by implementing an iterative selection mechanism. 
+	We define the \textit{concentration} metric by first evaluating how similar a particle's performance is to the rest of the swarm. 
+	
+	To evaluate this, the algorithm momentarily combines the current population ($M$) and newly generated candidates ($Q$) into a single pool of size $M + Q$. For every particle $i$ in this pool, we calculate:
+	
+	\textbf{1. Fitness Distance (Distinctness)}\\
+	First, we measure how "distinct" a particle's fitness is compared to the rest of the population. For the follower particles, this distance $\rho$ is defined as the sum of the absolute differences between the fitness value of particle $i$ and every other particle $j$ in the $M+Q$ pool:
+	\begin{equation}
+		\rho(x, y_i) = \sum_{j=1}^{M+Q} |F(x, y_i) - F(x, y_j)|, \quad j = 1, 2, \dots, M+Q
+	\end{equation}
+	A low $\rho$ value means particle $i$ has a fitness score very similar to many other particles, indicating it is in a highly explored, crowded region.
+	
+	\vspace{1em}
+		
+	\textbf{2. Probability Concentration Selection Function}\\
+	Finally, to maintain diversity and prevent the swarm from converging prematurely, the algorithm must penalize highly concentrated particles. The probability $\mathcal{P}$ of particle $i$ being selected to survive into the next iteration is formulated as:
+	\begin{equation}
+		\mathcal{P}(x, y_i) = \frac{\sum_{j=1}^{M+Q} |F(x, y_i) - F(x, y_j)|}{\sum_{i=1}^{M+Q} \sum_{j=1}^{M+Q} |F(x, y_i) - F(x, y_j)|}
+	\end{equation}
+	The formula simplifies to show that a particle's chance of survival is directly proportional to its fitness distance from the rest of the swarm. Therefore, particles in less congested areas---even if they possess temporarily worse fitness values---have a higher probability of being preserved, ensuring continuous exploration of the search space.
+	
+	% WHAT TO PUT HERE:
+	%
+	% 1. MOTIVATION — why vanilla PSO fails here.
+	%    The social term pulls all particles toward g; over iterations the swarm collapses
+	%    to one region. In a non-convex landscape this means likely local-optimum convergence.
+	%    Introduce the premature-convergence problem explicitly before presenting the fix.
+	%
+	% 2. IMMUNE SYSTEM ANALOGY.
+	%    Briefly: biological immune system maintains a diverse repertoire of antibodies and
+	%    suppresses clones that grow too numerous (clonal suppression). Translate: antibody =
+	%    particle/candidate solution; concentration = fraction of swarm that is ``similar''.
+	%
+	% 3. AFFINITY (similarity) BETWEEN PARTICLES.
+	%    Define a pairwise affinity measure, e.g.
+	%      aff(i,j) = ||x^(i) - x^(j)|| / ||x^(i)||
+	%    Low value = particles are similar. State the threshold delta.
+	%
+	% 4. CONCENTRATION OF PARTICLE i.
+	%    C_i = (1/N) * #{j : aff(i,j) < delta}
+	%    i.e. the fraction of the swarm lying within distance delta of particle i.
+	%    High C_i = crowded neighbourhood.
+	%
+	% 5. DIVERSITY-ADJUSTED FITNESS.
+	%    Effective fitness F^*_i = f_i / C_i.
+	%    Particles in crowded regions are penalised even if their raw fitness is good,
+	%    discouraging the whole swarm from piling into one basin.
+	%
+	% 6. DIVERSITY INJECTION RULE.
+	%    If C_i > C_max: kill particle i and replace it with a newly sampled position
+	%    (either uniformly random in S, or drawn from the immune memory archive M).
+	%    This is the actual ``injection'' step.
+	%
+	% 7. IMMUNE MEMORY ARCHIVE M.
+	%    M stores elite, mutually diverse solutions found during the run.
+	%    Update rule: add the current global best g to M if its affinity to every existing
+	%    member of M exceeds a diversity threshold; otherwise replace the least-fit member of M.
+	%    Re-seeding: at each iteration, reinitialise stagnant (low-F^*) particles from M
+	%    so good regions are not forgotten.
+	%
+	% 8. MODIFIED ALGORITHM (Algorithm box to follow).
+	%    Vanilla PSO + after each personal/global best update:
+	%      (a) compute all C_i
+	%      (b) replace particles where C_i > C_max
+	%      (c) update M and re-seed stagnant particles
+	%    Everything else (velocity/position step) stays the same.
+	
+	
+	
+	\begin{algorithm}[H]
+		\caption{Immune Particle Swarm Optimization}
+		\label{alg:ipso-base}
+		\begin{algorithmic}[1]
+			\Require Search space $\mathcal{S}$; fitness $f$; swarm size $M$; new candidates per cycle $Q$;
+			parameters $w, c_1, c_2$; tolerance $\varepsilon > 0$; max iterations $T$
+			\Ensure Best position found $g$
+
+			\State Initialise positions $u^{(k)} \sim \mathcal{U}(\mathcal{S})$, velocities $v^{(k)} \leftarrow \mathbf{0}$,
+			personal bests $p^{(k)} \leftarrow u^{(k)}$ for $k = 1,\ldots,M$
+			\State $g \leftarrow \arg\min_k f(u^{(k)})$
+
+			\For{$t = 1, 2, \ldots, T$}
+			\If{$f(g) < \varepsilon$} \Return $g$ \Comment{fitness below tolerance}
+			\EndIf
+			\Statex \hrulefill\; \textit{PSO update} \;\hrulefill
+			\For{$k = 1, \ldots, M$}
+			\State Draw $r_1, r_2 \sim \mathcal{U}(0,1)$
+			\State $v^{(k)} \leftarrow w\,v^{(k)} + c_1 r_1(p^{(k)} - u^{(k)}) + c_2 r_2(g - u^{(k)})$
+			\hfill\eqref{eq:pso-vel}
+			\State $u^{(k)} \leftarrow u^{(k)} + v^{(k)}$;\quad project onto $\mathcal{S}$
+			\hfill\eqref{eq:pso-pos}
+			\If{$f(u^{(k)}) < f(p^{(k)})$}
+			\State $p^{(k)} \leftarrow u^{(k)}$
+			\EndIf
+			\EndFor
+			\State $g \leftarrow \arg\min_k f(p^{(k)})$
+			\Statex \hrulefill\; \textit{Immune selection} \;\hrulefill
+			\State Generate $Q$ new random particles $\{u^{(M+1)},\ldots,u^{(M+Q)}\} \sim \mathcal{U}(\mathcal{S})$
+			\State Pool $\leftarrow \{u^{(1)},\ldots,u^{(M+Q)}\}$
+			\For{each particle $i$ in Pool}
+			\State $\rho_i \leftarrow \sum_{j=1}^{M+Q} |f(u^{(i)}) - f(u^{(j)})|$ \Comment{concentration metric}
+			\EndFor
+			\State $\mathcal{P}_i \leftarrow \rho_i \big/ \sum_{j} \rho_j$ for all $i$ \Comment{survival probability}
+			\State Sample $M$ particles from Pool via \textbf{roulette-wheel selection} with probabilities $\mathcal{P}$
+			\EndFor
+
+			\State \Return $g$
+		\end{algorithmic}
+	\end{algorithm}
+	
+\subsubsection{Convergence Properties of IPSO}
+
+The convergence behavior of IPSO has been studied in \cite{jiang2018ipso}. Under suitable assumptions on the swarm parameters (e.g., bounded inertia weights and learning factors) and the search space, the particle update process can be modeled as a stochastic dynamical system. 
+
+In particular, by interpreting the swarm evolution as a Markov process, it can be shown that the algorithm converges in probability toward a set of stable points corresponding to local optima of the fitness function. The immune selection mechanism further enhances convergence by preventing premature clustering of particles, thereby maintaining sufficient exploration of the search space.
+
+While global optimality is not guaranteed in general, IPSO provides a robust heuristic framework with improved exploration–exploitation balance compared to classical PSO.
+	
+	\subsection{Using IPSO to estimate the Nash Equilibria}
+	\label{sec:ipso-slmfg}
+	
+	The algorithm samples various feasible leader strategies, then uses IPSO to approximate the followers' responses, while maintaining the best observed payoff $\varphi$ for the leader.
+	In our setting, the fitness function $F$ corresponds to the squared KKT residual defined in Section~\ref{sec:merit}, so that IPSO acts as a numerical solver for the follower equilibrium conditions.
+\begin{algorithm}[H]
+	\caption{Sampling leader decisions and solving follower responses with IPSO\protect\footnotemark}
+	\label{alg:ipso-slmfg}
+	\begin{algorithmic}[1]
+		\Require Problem functions $(f_i,g_i,\varphi,G)$; number of sampled leader decisions $N$;
+		inner swarm size $M$; tolerance $\varepsilon>0$; stopping criteria for the inner IPSO
+		\Ensure Estimated leader-optimal equilibrium $(\hat{x}^*,\hat{y}^*)$
+		
+		\State Sample candidate leader decisions $\hat{x}^{(1)},\ldots,\hat{x}^{(N)} \in X$
+		\State $\Phi^* \leftarrow -\infty$;\quad $(\hat{x}^*,\hat{y}^*) \leftarrow (\hat{x}^{(1)},\emptyset)$
+		
+		\For{$k=1,\ldots,N$}
+		\State $(\hat{y}^{(k)},\hat{\lambda}^{(k)}) \leftarrow \operatorname{IPSO}\!\Bigl(
+		\min\limits_{(y,\lambda)\in Y\times\mathbb{R}_{\geq0}^p}
+		\mathbb{F}\bigl(\hat{x}^{(k)},y,\lambda\bigr),\;
+		M \text{ particles}\Bigr)$
+		
+		\State $r^{(k)} \leftarrow \mathbb{F}\bigl(\hat{x}^{(k)},\hat{y}^{(k)},\hat{\lambda}^{(k)}\bigr)$
+		\Comment{squared KKT residual}
+		
+		\If{$r^{(k)} < \varepsilon$}
+		\State $\Phi^{(k)} \leftarrow \varphi\bigl(\hat{x}^{(k)},\hat{y}^{(k)}\bigr)$
+		\If{$\Phi^{(k)} > \Phi^*$}
+		\State $\Phi^* \leftarrow \Phi^{(k)}$
+		\State $(\hat{x}^*,\hat{y}^*) \leftarrow (\hat{x}^{(k)},\hat{y}^{(k)})$
+		\EndIf
+		\EndIf
+		\EndFor
+		
+		\State \Return $(\hat{x}^*,\hat{y}^*)$
+	\end{algorithmic}
+\end{algorithm}
+	% \footnotetext{The original algorithm of Liu \& Jia \cite{liu2021stackelberg} drives the outer PSO purely by
+		% the leader's payoff $\varphi$ and does not explicitly verify the efficiency condition
+		% $\sum_{i=0}^{n} U_i$ from Definition~2. We augment the procedure to maintain
+		% the candidate with the highest observed social welfare $\sum U_i$ throughout the search,
+		% ensuring the returned solution satisfies the efficient Nash equilibrium selection criterion.}
+	
+	\section{A Real World Applicaiton of the Efficient Nash Equilibrium}
+	To demonstrate the process of this reuction, we propose an administrative scenario, containing a Chief Executive Officer (CEO), and his colleagues, Chief Operational Officer (COO), and the Chief Financial Officer (CFO). The CEO has the final decision on whether to dismiss (choice 0), or implement (choice 1) some policy, but consults with his colleagues before the decision. Both the followers will give their input whether they reject (choice 0) or accept (choice 1) the policy. This setting admits a natural leader–follower interpretation. 
+	The CEO acts as the leader, selecting an action $x \in \{0,1\}$ while 
+	anticipating how the followers will respond. The COO and CFO, acting as 
+	followers, observe the leader’s choice and simultaneously select their 
+	actions $y = (y_{\text{COO}}, y_{\text{CFO}}) \in \{0,1\}^2$. 
+	
+	
+	Note that the financial outcome of implementing a policy is not necessarily dependent on the colleagues agreement. Instead, the payoff's are more subtle. For example, the CEO may not want to reject a policy which his colleagues both agree with, for he may seem uninformed or a poor decision maker, hence, earning a negative payoff. We define the payoff matrices as follows: 
+	
+	
+	\[
+	\text{Players: (CEO, CFO, COO)}
+	\]
+	
+	\[
+	\textbf{CEO: } y
+	\qquad
+	\begin{array}{c|cc}
+		& \text{COO: } y & \text{COO: } n \\
+		\hline
+		\text{CFO: } y 
+		& \left(\frac{1}{3},0,-\frac{4}{3}\right) 
+		& \left(\frac{2}{3},-\frac{1}{2},6\right) \\
+		
+		\text{CFO: } n 
+		& \left(\frac{2}{3},1,-\frac{3}{2}\right)
+		& \left(\frac{-1}{6},-\frac{1}{4},-\frac{3}{4}\right) \\
+		
+	\end{array}
+	\]
+	
+	\vspace{1em}
+	
+	\[
+	\textbf{CEO: } n
+	\qquad
+	\begin{array}{c|cc}
+		& \text{COO: } y & \text{COO: } n \\
+		\hline
+		\text{CFO: } y 
+		& \left(-\frac{1}{6},-\frac{1}{2},-\frac{1}{4}\right) 
+		& \left(\frac{2}{3},3,-\frac{1}{2}\right) \\
+		
+		\text{CFO: } n 
+		& \left(\frac{2}{3},-1,3\right) 
+		&	 \left(\frac{1}{3},-3,0\right) \\
+	\end{array}
+	\]
+
+\subsubsection{Finding Best Responses in Pure Strategies}
+
+We first analyze the followers' best responses in pure strategies by directly inspecting the payoff matrices.
+
+For a fixed leader action $x \in \{0,1\}$, the followers play a two-player game in which each player chooses from $\{0,1\}$. A profile $(y_{\mathrm{CFO}}^*, y_{\mathrm{COO}}^*) \in \{0,1\}^2$ is a Nash equilibrium if neither follower can reduce their objective by unilaterally deviating.
+
+Equivalently, for each fixed value of the opponent's strategy, each follower selects the action that minimizes their objective along the corresponding row or column of the payoff matrix. Thus:
+\begin{itemize}
+	\item the CFO compares the two entries in a given column (fixing the COO's action),
+	\item the COO compares the two entries in a given row (fixing the CFO's action).
+\end{itemize}
+
+A pure-strategy profile is a Nash equilibrium if it is simultaneously a best response for both followers under this row–column comparison.
+
+Applying this inspection to the payoff matrices yields two equilibrium candidates:
+\[
+(x,y_{\mathrm{CFO}},y_{\mathrm{COO}})=(0,0,0)
+\qquad\text{and}\qquad
+(x,y_{\mathrm{CFO}},y_{\mathrm{COO}})=(1,1,1).
+\]
+\subsection{Performing the Reduction for Interior Responses}
+
+To search for mixed or interior equilibrium candidates, we now pass to a continuous relaxation in which the leader chooses $p\in[0,1]$ and the followers choose $q,w\in[0,1]$. Expanding the followers' objective functions with respect to the leader strategy $p$ and follower strategies $q$ and $w$ gives
+\[
+f_1(p,q,w)
+=
+q\left(\frac{19}{4}pw - \frac{11}{2}w - \frac{25}{4}p + 6\right)
+-\frac{3}{4}pw + \frac{11}{4}p + 2w - 3,
+\]
+\[
+f_2(p,q,w)
+=
+w\left(-\frac{7}{3}pq - \frac{15}{4}p - \frac{11}{4}q + 3\right)
++\frac{29}{4}pq - \frac{3}{4}p - \frac{1}{2}q.
+\]
+
+The box constraints $q,w\in[0,1]$ are encoded as
+\[
+g_1(q)=q^2-q, \qquad g_2(w)=w^2-w.
+\]
+
+We compute derivatives and construct the KKT system using Maple:
+
+\begin{lstlisting}
+	restart:
+	with(Optimization):
+	
+	df_1 := diff(f_1, q);
+	dg_1 := diff(g_1, q);
+	
+	df_2 := diff(f_2, w);
+	dg_2 := diff(g_2, w);
+	
+	l_1 := df_1 + lambda1 * dg_1 = 0;
+	l_2 := df_2 + lambda2 * dg_2 = 0;
+	
+	A_1 := lambda1 - g_1 - sqrt(g_1^2 + lambda1^2) = 0;
+	A_2 := lambda2 - g_2 - sqrt(g_2^2 + lambda2^2) = 0;
+	
+	solve({A_1, A_2, l_1, l_2}, {q, w, lambda1, lambda2});
+\end{lstlisting}
+
+\subsection{Computing the Mixed Equilibrium Candidate}
+
+Solving the reduced system yields the interior follower response functions
+\[
+\hat{q}(p) = -\frac{9(5p - 4)}{33 + 28p},
+\qquad
+\hat{w}(p) = \frac{25p - 24}{19p - 22}.
+\]
+
+Substituting these into the leader's objective gives the reduced payoff function
+\[
+\phi(p)
+=
+p\left(\frac{1}{2}\hat{q}(p)+\frac{1}{2}\hat{w}(p)-\frac{1}{2}\right)
+-\frac{7}{6}\hat{q}(p)\hat{w}(p)
++\frac{1}{3}\hat{q}(p)+\frac{1}{3}\hat{w}(p)+\frac{1}{3}.
+\]
+
+We then solve
+\begin{lstlisting}
+	phi_d := diff(phi, p);
+	p_hat := fsolve(phi_d = 0, p = 0..1);
+\end{lstlisting}
+obtaining
+\[
+p^* \approx 0.6037300096.
+\]
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{phi_prime.png}
+	\caption{Derivative of the reduced leader payoff $\phi'(p)$ over $[0,1]$.}
+	\label{fig:phi-prime}
+\end{figure}
+
+Since $\phi'(p)$ changes sign from positive to negative at $p^*$, this point is a local maximizer of the reduced leader payoff. Evaluating the follower responses at $p^*$ gives
+\[
+q^* \approx 0.1769812369,
+\qquad
+w^* \approx 0.8459150863.
+\]
+Hence the mixed equilibrium candidate obtained from the reduction is
+\[
+(p^*,q^*,w^*)
+\approx
+(0.6037300096,\;0.1769812369,\;0.8459150863).
+\]
+
+Evaluating the leader payoff at this equilibrium via
+\begin{lstlisting}
+	evalf(subs(p=p_hat, phi(p, q_hat, w_hat)));
+\end{lstlisting}
+gives
+\[
+\varphi^* \approx 0.5065474252.
+\]
+
+\subsection{Comparing the Leader-Optimal and Efficient Equilibria}
+
+Combining the pure boundary equilibria with the mixed candidate obtained from the reduction, we observe that the CEO-preferred equilibrium is mixed, whereas the socially efficient equilibrium is pure.
+
+More specifically, the leader selects the equilibrium that maximizes the CEO payoff $\phi$. In contrast, the efficient Nash equilibrium is the one that maximizes total social welfare across all players. In this example, these criteria do not coincide: the mixed equilibrium gives the CEO the highest individual payoff, while the pure profile
+\[
+(0,0,0)
+\]
+produces the highest aggregate welfare.
+
+This provides a useful interpretation of the efficient Nash equilibrium concept. The equlibrium chosen by a strategic leader need not be the one that is best for the system as a whole. Here, the CEO has an incentive to choose a mixed response profile that improves personal payoff, even though a pure-strategy equilibrium yields a substantially better overall outcome for the organization.
+\subsection{Heuristically Approximating the Nash Equilibrium}
+
+To complement the analytic reduction, we employ Immune Particle Swarm Optimization (IPSO) to numerically approximate follower equilibria for sampled leader strategies. For each candidate leader action, IPSO minimizes the squared KKT residual, producing approximate Nash equilibria, which are then compared based on the CEO payoff.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{c c c c c c}
+		\hline
+		Type & $p^*$ & $q^*$ & $w^*$ & $\phi$ & $W$ \\
+		\hline
+		pure & 0.0000 & 0.0000 & 0.0000 & 0.3333 & 3.3333 \\
+		pure & 1.0000 & 1.0000 & 1.0000 & 0.3333 & 1.6667 \\
+		\textbf{mixed} & 0.6030 & 0.1463 & 0.8475 & \textbf{0.5181} & 0.4358 \\
+		\hline
+	\end{tabular}
+	\caption{Candidate Nash equilibria identified via IPSO and boundary analysis. The bold row corresponds to the CEO-optimal equilibrium.}
+	\label{tab:ipso-results}
+	
+\end{table}
+
+This mixed strategy unveiled by the IPSO algorithm is seemingly the strategy tuple from the analytic derivation -- slightly deviating due to approximation noise. The same notion holds; the leader acting greedily, leading to a lesser social welfare. In the next section we will discuss some areas to generalize the game, explore it in a different context, and methods to improve the accuracy of the evolutionary approximation.
+
+\section{Future Work}
+
+\subsection{Extension to Infinite Player and Strategy Sets}
+
+Our formulation assumes finitely many followers, each with a scalar strategy $y_i \in \mathbb{R}$ and a single inequality constraint. A natural extension is to consider games with a continuum of players or higher-dimensional strategy spaces $y_i \in \mathbb{R}^{n_i}$, as arises in mean-field game theory and large-population economics.
+
+This generalization raises immediate questions about whether the assumptions used in our reduction can be preserved. The infinite-player case is more delicate, and the topological conditions (i)--(iv) from Yu's existence theorem become particularly problematic.
+
+Condition~(i) requires each strategy set to be compact and convex. In a continuum-of-players model the joint strategy space $Y = \prod_{i \in I} Y_i$ is no longer a finite Cartesian product, so Tychonoff's theorem is needed to establish compactness of the product. Even when compactness is obtained, the resulting topology may be too coarse for the objective functions to remain continuous, threatening the applicability of the Extreme Value Theorem.
+
+Condition~(ii), nonemptiness of the feasible set $\Omega(x)$, may fail when the constraint functions $g_i$ are indexed over an uncountable set $I$, since the intersection of uncountably many sublevel sets $\{y : g_i(x,y) \leq 0\}$ need not be nonempty even when each individual set is.
+
+Condition~(iii), hemicontinuity of $x \mapsto \Omega(x)$ with compact convex values, similarly loses its finite-dimensional character. In our finite setting, continuity of $g_i$ together with compactness of $Y_i$ is enough to ensure that the feasible-set mapping behaves well. With infinitely many constraints, verifying that $\Omega(x)$ varies continuously in $x$ becomes substantially harder.
+
+On the reduction side, the KKT characterisation of Theorem~\ref{thm:kkt-ne} also breaks down. Our reduction decomposes the follower equilibrium into $N$ independent scalar KKT systems, one per player. With a continuum of players, this finite system is replaced by an uncountable family of optimality conditions, and the complementarity system $\Theta$ can no longer be assembled as a finite vector. The merit function $\mathbf{F} = \|\Theta\|^2$ is therefore not directly defined, and the IPSO algorithm cannot be applied in its current form.
+
+\subsection{Cooperative Follower Behaviour}
+
+Throughout this work, we assumed followers act noncooperatively---each minimizes their own objective $f_i$ given the strategies of others. In practice, followers may recognize that coordinated deviations could yield outcomes that are strictly better for all participants. Formally, a coalition $S \subseteq I$ could jointly choose $(y_i)_{i \in S}$ to minimize a combined objective, potentially achieving payoffs that no individual best response can reach.
+
+Permitting cooperation fundamentally violates the separability that our reduction depends on. Our KKT characterisation decomposes the follower equilibrium into $N$ independent single-player problems, each convex in its own variable $y_i$. When a coalition optimizes jointly over $(y_i)_{i \in S}$, the coalition's objective is a function of multiple strategy variables simultaneously. Even if each $f_i$ is individually convex in $y_i$, a weighted combination $\sum_{i \in S} \alpha_i f_i(x, y_S, y_{-S})$ need not be jointly convex in the vector $y_S = (y_i)_{i \in S}$. This loss of convexity invalidates the sufficiency direction of Theorem~\ref{thm:kkt-ne}: KKT points of the coalition's problem may be saddle points or local maxima rather than global minima, so satisfying stationarity and complementarity no longer certifies optimality.
+
+The solution concept itself also changes---from Nash equilibrium to the \emph{core} or other cooperative concepts (e.g.\ Shapley value). The leader would face a bilevel program where the lower level is itself a cooperative game rather than a collection of independent optimizations. Or, the leader may not know how the followers will collude, in which case they can make meaningful cooperation.
+
+Another thing to consider is allowing te leader to act first by picking the coalition, who then are \textit{pesudo-leaders}, who act before the rest of the followers. The leader will strtageically pick his colleagues to maximize his finalized imputation.
+
+\subsection{Enhancements to the Evolutionary Algorithm}
+
+Our numerical experiments show that IPSO closely approximates the analytically derived equilibrium, with small deviations attributable to approximation noise. While this validates the heuristic approach, the residual gap motivates several algorithmic refinements.
+
+\subsubsection{Information-Sharing Topologies}
+
+The standard PSO global-best topology directs all particles toward a single leader, promoting rapid exploitation at the cost of diversity. Alternative topologies---ring neighbourhoods, random graphs, or adaptive structures---allow information to propagate more gradually through the swarm. Local-best topologies, for instance, maintain multiple attractors simultaneously, reducing the likelihood of premature convergence to a local minimum of the objective function.
+
+\subsubsection{Parameter Scheduling}
+
+Fixed inertia $w$ and acceleration coefficients $c_1, c_2$ represent a static balance between exploration and exploitation. Adaptive schedules---such as linearly decreasing $w$ from a large initial value to encourage early exploration and late convergence, or time-varying $c_1, c_2$ that shift emphasis from cognitive to social learning---can improve convergence quality. More sophisticated approaches include self-adaptive parameters based on swarm diversity metrics, which connect naturally to the immune concentration mechanism already present in IPSO.
+
+\subsubsection{Trade-offs}
+
+These enhancements are not without cost. Richer topologies increase per-iteration communication overhead: each particle must evaluate fitness information from its neighbourhood rather than referencing a single global best. Parameter scheduling introduces additional hyperparameters (schedule shape, decay rates) that themselves require tuning and may interact unpredictably with the immune selection mechanism. More fundamentally, any modification that improves exploration---maintaining diverse particles across the search space---necessarily slows exploitation (local optimization), delaying convergence in regions where the algorithm has already identified promising candidates.
+
+	\twocolumn
+	\appendix
+
+	\section{Lipschitz Continuity}
+	\label{app:lipschitz}
+
+	\begin{definition}[Lipschitz Continuity]
+		A function $h : \R^n \rightarrow \R^m$ is
+		\emph{Lipschitz continuous} on a set $S \subseteq \R^n$ if there
+		exists a constant $L \geq 0$ such that
+		\[
+		\|h(z) - h(z')\| \leq L\,\|z - z'\|
+		\qquad \forall\, z, z' \in S.
+		\]
+		The smallest such $L$ is called the \emph{Lipschitz constant} of $h$.
+	\end{definition}
+
+	Lipschitz continuity is a uniform bound on how fast a function can change:
+	no matter which two points $z, z'$ you pick, the ratio of output distance
+	to input distance never exceeds $L$. It is strictly stronger than continuity
+	but does not require differentiability.
+
+	\begin{remark}
+		If $h$ is continuously differentiable on a compact set $S$, then $h$ is
+		Lipschitz on $S$ with constant $L = \sup_{z \in S}\|\nabla h(z)\|$.
+		This is the condition we implicitly invoke via Assumption~\ref{ass:1},
+		since $f_i$ and $g_i$ are assumed smooth and $Y_i$ is compact.
+	\end{remark}
+
+
+	\section{NP-Hardness}
+	\label{app:np}
+
+	A \emph{decision problem} is in \textbf{P} if it is solvable in polynomial time. It is in \textbf{NP} if a proposed solution can be \emph{verified} in polynomial time. A problem is \textbf{NP-complete} if it is in NP and every NP problem reduces to it in polynomial time; it is \textbf{NP-hard} if every NP problem reduces to it, with no requirement that the problem itself be in NP. The central open conjecture $P \ne NP$ asserts that no NP-complete problem admits a polynomial-time solution.
+
+	\subsection{Proof by Reduction}
+
+	The standard technique for establishing NP-hardness is \emph{polynomial-time reduction}. To show that a problem~$B$ is NP-hard, one takes a problem~$A$ that is already known to be NP-hard (or NP-complete) and constructs a polynomial-time transformation that converts any instance of~$A$ into an instance of~$B$, such that $A$ has a solution if and only if the corresponding instance of~$B$ does. Consequently, a polynomial-time algorithm for~$B$ would immediately yield one for~$A$, contradicting the assumed hardness of~$A$. Both reductions below follow this pattern: each takes a known NP-complete problem and encodes it as an instance of the optimisation problem under study.
+
+	\subsection{Hansen's Reduction: KERNEL to Linear Bilevel Optimisation}
+	\label{app:hansen}
+
+	Hansen et al.\ \cite{hansen1992bilevel} proved that linear bilevel programming is NP-hard by reducing the KERNEL problem to it.
+
+	\subsubsection{Source Problem (KERNEL)}
+
+	Let $G = (V, E)$ be a finite directed graph. A \emph{kernel} of $G$ is a subset $K \subseteq V$ satisfying:
+	\begin{enumerate}
+		\item \emph{Independence}: for all $u, v \in K$, $(u,v) \notin E$;
+		\item \emph{Absorption}: for every $v \in V \setminus K$, there exists $u \in K$ with $(v,u) \in E$.
+	\end{enumerate}
+	Deciding whether a kernel exists in a general directed graph is NP-complete.
+
+	\subsubsection{Construction}
+
+	Associate a binary variable $x_v \in \{0,1\}$ with each vertex $v \in V$, where $x_v = 1$ indicates $v \in K$. Independence and absorption translate to linear constraints on $\{x_v\}$. The bilevel structure arises because absorption requires an adversarial inner feasibility check: for each $v$ with $x_v = 0$, an inner player must certify that some neighbour $u$ with $x_u = 1$ exists.
+
+	\subsubsection{Correctness}
+
+	\begin{enumerate}
+		\item Encode membership as $x_v \in \{0,1\}$ for each $v \in V$.
+		\item Write independence as $x_u + x_v \leq 1$ for all $(u,v) \in E$.
+		\item Write absorption as the inner feasibility condition: for each $v$ with $x_v = 0$, $\sum_{(v,u)\in E} x_u \geq 1$.
+		\item The resulting program is equivalent to a linear bilevel optimisation problem.
+		\item Therefore a polynomial-time bilevel solver would decide KERNEL in polynomial time, contradicting NP-completeness.
+	\end{enumerate}
+
+	\subsection{Murty's Reduction: Subset Sum to Nonconvex QP}
+	\label{app:murty}
+
+	Murty \cite{murty1985npqp} proved that computing a global minimum of a nonconvex quadratic program is NP-hard by reducing the Subset Sum Problem to it.
+
+	\subsubsection{Source Problem (Subset Sum)}
+
+	Given positive integers $d_0, d_1, \ldots, d_n$, determine whether there exists a solution to
+	\begin{equation}
+		\sum_{j=1}^{n} d_j y_j = d_0, \quad y_j \in \{0, 1\} \text{ for all } j.
+		\label{eq:subset_sum}
+	\end{equation}
+	This problem is NP-complete \cite{karp1972}.
+
+	\subsubsection{Construction}
+
+	Consider the nonconvex quadratic program:
+	\begin{equation}
+		\begin{aligned}
+			\text{minimize} \quad & \left( \sum_{j=1}^{n} d_j y_j - d_0 \right)^2 +
+			\sum_{j=1}^{n} y_j (1 - y_j) \\
+			\text{subject to} \quad & 0 \leq y_j \leq 1, \quad j = 1, \ldots, n.
+		\end{aligned}
+		\label{eq:murty_qp}
+	\end{equation}
+	The term $\sum y_j(1-y_j)$ is zero if and only if each $y_j \in \{0,1\}$, and strictly positive otherwise, inducing nonconvexity and penalising fractional solutions.
+
+	\subsubsection{Correctness}
+
+	Problem \eqref{eq:subset_sum} has a solution if and only if the global minimum of \eqref{eq:murty_qp} is zero. If $\bar{y}$ solves \eqref{eq:subset_sum}, both terms vanish at $\bar{y}$. Conversely, if the minimum is zero, the second term forces $y_j \in \{0,1\}$ and the first forces $\sum d_j y_j = d_0$.
+
+	\newpage
+	\onecolumn
+	\printbibliography
+\end{document}
