@@ -1,6 +1,6 @@
 # Problem Reduction of Single-Leader Multi-Follower Games
 
-**Gabe Damore and Chris Ortiz** · MATH 3P99 (Game Theory), Brock University · March 2026
+**Chris Ortiz and Gabe Damore** · MATH 3P99 (Game Theory), Brock University · March 2026
 
 📄 **[Read the paper (PDF)](paper/paper.pdf)** · 🖥️ [Slides](slides/slides.pdf)
 
